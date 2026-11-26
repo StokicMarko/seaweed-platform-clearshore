@@ -1,21 +1,24 @@
-<fieldset class="language-section">
-    <legend>@Legend</legend>
+<Card class="mb-3" role="group" aria-label="@Legend">
+    <CardHeader>
+        <CardTitle>@Legend</CardTitle>
+    </CardHeader>
+    <CardBody>
+        <FormField Id="@($"title-{Code}")"
+                   Label="Title (required)"
+                   Required="true"
+                   Value="@Title"
+                   ValueChanged="TitleChanged"
+                   Error="@ErrorFor("title")" />
 
-    <FormField Id="@($"title-{Code}")"
-               Label="Title (required)"
-               Required="true"
-               Value="@Title"
-               ValueChanged="TitleChanged"
-               Error="@ErrorFor("title")" />
-
-    <FormField Id="@($"description-{Code}")"
-               Label="Description (optional)"
-               Required="false"
-               Multiline="true"
-               Value="@Description"
-               ValueChanged="DescriptionChanged"
-               Error="@ErrorFor("description")" />
-</fieldset>
+        <FormField Id="@($"description-{Code}")"
+                   Label="Description (optional)"
+                   Required="false"
+                   Multiline="true"
+                   Value="@Description"
+                   ValueChanged="DescriptionChanged"
+                   Error="@ErrorFor("description")" />
+    </CardBody>
+</Card>
 
 @code {
     [Parameter, EditorRequired]

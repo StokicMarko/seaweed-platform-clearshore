@@ -1,35 +1,38 @@
 ﻿@using Dashboard.Components.Pages
 @inject IMediaReader MediaReader
 
-<section class="current-media" aria-label="@Heading">
-    <h3>@Heading</h3>
+<Card class="mb-3" role="region" aria-label="@Heading">
+    <CardHeader>
+        <CardTitle>@Heading</CardTitle>
+    </CardHeader>
+    <CardBody>
+        @if (ErrorMessage is not null)
+        {
+            <p role="status" class="mb-0">@ErrorMessage</p>
+        }
+        else if (Media is null)
+        {
+            <p role="status" class="mb-0">Loading the published item...</p>
+        }
+        else
+        {
+            <dl class="row">
+                <dt class="col-sm-3">Title (EN)</dt>
+                <dd class="col-sm-9">@Media.Title.En</dd>
 
-    @if (ErrorMessage is not null)
-    {
-        <p role="status">@ErrorMessage</p>
-    }
-    else if (Media is null)
-    {
-        <p role="status">Loading the published item...</p>
-    }
-    else
-    {
-        <dl>
-            <dt>Title (EN)</dt>
-            <dd>@Media.Title.En</dd>
+                <dt class="col-sm-3">Technologies</dt>
+                <dd class="col-sm-9">@string.Join(", ", Media.Technologies.Select(item => item.Type))</dd>
 
-            <dt>Technologies</dt>
-            <dd>@string.Join(", ", Media.Technologies.Select(item => item.Type))</dd>
+                <dt class="col-sm-3">File</dt>
+                <dd class="col-sm-9">@Media.FileName</dd>
+            </dl>
 
-            <dt>File</dt>
-            <dd>@Media.FileName</dd>
-        </dl>
-
-        <MediaFilePreview Url="@MediaReader.GetFileUrl(Media)"
-                          ContentType="@Media.ContentType"
-                          FileName="@Media.FileName" />
-    }
-</section>
+            <MediaFilePreview Url="@MediaReader.GetFileUrl(Media)"
+                              ContentType="@Media.ContentType"
+                              FileName="@Media.FileName" />
+        }
+    </CardBody>
+</Card>
 
 @code {
     [Parameter]
