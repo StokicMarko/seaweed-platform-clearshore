@@ -1,8 +1,7 @@
-@using ApiContracts.ChangeRequests
+@using ApiContracts.Media
 
-@if (Requests is null)
+@if (Requests is null || HasUnknownStatus)
 {
-    @* Unknown status must not be treated as permission to edit. *@
     <div>
         <span role="status">Request status unavailable</span>
 
@@ -26,7 +25,8 @@ else
             }
 
             <p class="blocking-message">
-                An open change request blocks Edit and Delete.
+                This item has an open change request.
+                Edit and Delete are unavailable.
             </p>
 
             <div class="media-actions">
@@ -61,20 +61,20 @@ else
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
 
-    // Null means the request-status lookup has not succeeded.
-    // A non-null list must include both Pending and Returned requests.
+    // Null means the lookup has not completed successfully.
     [Parameter]
-    public IReadOnlyList<ChangeRequestDto>? Requests { get; set; }
+    public IReadOnlyList<OpenMediaRequestDto>? Requests { get; set; }
+
+    private bool HasUnknownStatus =>
+        Requests is not null &&
+        Requests.Any(request =>
+            request.MediaId == MediaId &&
+            NormalizeOpenStatus(request.Status) is null);
 
     private List<string> GetOpenStatuses()
     {
         return Requests!
-            .Where(request =>
-                request.TargetId == MediaId &&
-                string.Equals(
-                    request.TargetType,
-                    "Media",
-                    StringComparison.OrdinalIgnoreCase))
+            .Where(request => request.MediaId == MediaId)
             .Select(request => NormalizeOpenStatus(request.Status))
             .Where(status => status is not null)
             .Select(status => status!)
@@ -83,7 +83,7 @@ else
             .ToList();
     }
 
-    private static string? NormalizeOpenStatus(string status)
+    private static string? NormalizeOpenStatus(string? status)
     {
         if (string.Equals(
                 status,
