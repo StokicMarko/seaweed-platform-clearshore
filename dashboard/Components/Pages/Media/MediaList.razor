@@ -6,26 +6,30 @@
 
 <PageTitle>Media</PageTitle>
 
-<h1>Media</h1>
+<PageHeader>
+    <PageMainTitle HtmlTag="h1">Media</PageMainTitle>
+</PageHeader>
 
 @if (errorMessage is not null)
 {
     <StatusMessage IsError="true"
                    Title="Could not load media.">
-        <p>@errorMessage</p>
+        <p class="mb-0">@errorMessage</p>
     </StatusMessage>
 }
 else if (media is null)
 {
-    <p role="status">Loading...</p>
+    <Alert BackgroundColor="TablerColor.Info" role="status">Loading...</Alert>
 }
 else if (media.Count == 0)
 {
-    <p>No media published yet.</p>
+    <Alert BackgroundColor="TablerColor.Info">No media published yet.</Alert>
 }
 else
 {
-    <table>
+    <Card>
+    <div class="table-responsive">
+    <table class="table table-vcenter card-table">
         <thead>
             <tr>
                 <th scope="col">Id</th>
@@ -52,7 +56,7 @@ else
                             item.Technologies.Select(t => t.Type))
                     </td>
 
-                    <td>@item.MediaType</td>
+                    <td><Badge BadgeType="BadgeType.Light">@item.MediaType</Badge></td>
                     <td>@item.Title.En</td>
                     <td>@item.Title.Es</td>
                     <td>@item.Title.Fr</td>
@@ -69,23 +73,26 @@ else
                         @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
                     </td>
 
-                    <td>
-                        <a href="@($"media/{item.Id}/edit")"
-                           aria-label="@($"Edit {item.Title.En}")">
+                    <td class="text-nowrap">
+                        <Button LinkTo="@($"media/{item.Id}/edit")"
+                                Size="ButtonSize.Small"
+                                aria-label="@($"Edit {item.Title.En}")">
                             Edit
-                        </a>
+                        </Button>
 
-                        <span aria-hidden="true"> | </span>
-
-                        <a href="@($"media/{item.Id}/delete")"
-                           aria-label="@($"Delete {item.Title.En}")">
+                        <Button LinkTo="@($"media/{item.Id}/delete")"
+                                Size="ButtonSize.Small"
+                                BackgroundColor="TablerColor.Danger"
+                                aria-label="@($"Delete {item.Title.En}")">
                             Delete
-                        </a>
+                        </Button>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+    </div>
+    </Card>
 }
 
 @code {

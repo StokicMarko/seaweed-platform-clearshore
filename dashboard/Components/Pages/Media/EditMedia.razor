@@ -14,16 +14,15 @@
 
 <PageTitle>Edit media</PageTitle>
 
-<main class="edit-media">
-    <header class="page-heading">
-        <p>CONTENT OPERATIONS</p>
-        <h1>Edit media</h1>
-        <a href="media">Back to Manage media</a>
-    </header>
+<PageHeader>
+    <PagePretitle>CONTENT OPERATIONS</PagePretitle>
+    <PageMainTitle HtmlTag="h1">Edit media</PageMainTitle>
+    <a href="media">Back to Manage media</a>
+</PageHeader>
 
     @if (loading)
     {
-        <p role="status">
+        <p role="status" class="text-secondary">
             Loading media and form options...
         </p>
     }
@@ -39,24 +38,25 @@
             </p>
         </StatusMessage>
 
-        <button type="button"
-                @onclick="LoadAsync"
-                disabled="@loading">
+        <ActionButton OnClick="LoadAsync"
+                      Disabled="@loading">
             Try again
-        </button>
+        </ActionButton>
     }
 
-    <section class="media-panel">
-        <h2>Media library entry</h2>
-
+    <Card>
+    <CardHeader>
+        <CardTitle>Media library entry</CardTitle>
+    </CardHeader>
+    <CardBody>
         <p>
             Edit the existing language versions and technologies.
             A replacement file is optional.
         </p>
 
-        <section class="current-file"
+        <section class="mb-4"
                  aria-labelledby="current-file-heading">
-            <h3 id="current-file-heading">Current file</h3>
+            <h3 id="current-file-heading" class="h4">Current file</h3>
 
             @if (media is not null)
             {
@@ -67,14 +67,14 @@
 
                 <p>@media.FileName</p>
 
-                <p>
+                <p class="text-secondary">
                     Keep this file by leaving the replacement
                     file selection empty.
                 </p>
             }
             else
             {
-                <p>
+                <p class="text-secondary">
                     The current file preview will appear
                     when the media details have loaded.
                 </p>
@@ -121,20 +121,20 @@
                 </p>
             }
 
-            <footer class="form-actions">
-                <button type="submit"
-                        disabled="@FormUnavailable">
+            <div class="mt-4">
+                <ActionButton Type="submit"
+                              Disabled="@FormUnavailable">
                     @(submitting ? "Submitting..." : "Submit changes for approval")
-                </button>
+                </ActionButton>
 
-                <a href="media">
+                <a href="media" class="ms-3">
                     Cancel and return to Manage media
                 </a>
-            </footer>
+            </div>
         </form>
-        
-    </section>
-</main>
+
+    </CardBody>
+    </Card>
 
 @code {
     [Parameter]

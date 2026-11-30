@@ -8,16 +8,16 @@
 @implements IAsyncDisposable
 
 @* Disable all fields while uploading. *@
-<fieldset class="submission-fields" disabled="@Busy">
+<fieldset disabled="@Busy">
 
-    <div class="media-options">
+    <div class="mb-4">
 
-        <div class="field">
-            <label for="media-file">
+        <div class="mb-3">
+            <label for="media-file" class="form-label">
                 Picture, video or 3D model
             </label>
 
-            <p class="helper" id="upload-rules">
+            <p class="form-hint" id="upload-rules">
                 @if (Rules.Count == 0)
                 {
                     <span>
@@ -27,7 +27,7 @@
 
                 @foreach (var rule in Rules)
                 {
-                    <span class="upload-rule">
+                    <span class="d-block">
                         @DisplayType(rule.MediaType):
                         @string.Join(", ", rule.AllowedExtensions)
                         · up to
@@ -38,6 +38,7 @@
             </p>
 
             <InputFile id="media-file"
+                       class="form-control"
                        @ref="fileInput"
                        OnChange="OnFileSelected"
                        accept="@AcceptedExtensions"
@@ -46,14 +47,14 @@
 
             @if (selectedFile is not null)
             {
-                <small>
+                <small class="form-hint d-block mt-2">
                     @selectedFile.Name —
                     @selectedFile.Size.ToString("N0") bytes
                 </small>
 
                 @if (selectedRule is not null)
                 {
-                    <small>
+                    <small class="form-hint d-block">
                         Media type:
                         @DisplayType(selectedRule.MediaType)
                     </small>
@@ -79,30 +80,31 @@
         </div>
 
         @* Technology choices sit below the preview. *@
-        <fieldset class="technology-section">
-            <legend>
+        <fieldset class="mb-3">
+            <legend class="form-label">
                 Technologies (select one or more)
             </legend>
 
             @if (Technologies.Count == 0)
             {
-                <p class="helper">
+                <p class="form-hint">
                     No technologies are available yet.
                     Use Try again above.
                 </p>
             }
 
-            <div class="technology-options">
+            <div>
                 @foreach (var technology in Technologies)
                 {
-                    <label class="technology-option"
+                    <label class="form-check form-check-inline"
                            @key="technology.Type">
 
                         <input type="checkbox"
+                               class="form-check-input"
                                checked="@Data.TechnologyTypes.Contains(technology.Type)"
                                @onchange="args => SelectTechnology(technology.Type, args.Value is true)" />
 
-                        @technology.Type
+                        <span class="form-check-label">@technology.Type</span>
                     </label>
                 }
             </div>
@@ -113,7 +115,7 @@
     </div>
 
     @* Each language occupies one full-width row. *@
-    <div class="language-sections">
+    <div>
 
         <LanguageSection Errors="FieldErrors" Legend="English" Code="en"
                          @bind-Title="Data.TitleEn"
@@ -129,7 +131,7 @@
 
     </div>
 
-    <p class="helper">
+    <p class="form-hint">
         Titles are required in English, Spanish and French.
         Descriptions are optional. If you enter a description,
         complete it in all three languages.
