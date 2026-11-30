@@ -3,12 +3,12 @@
         <CardTitle>@Legend</CardTitle>
     </CardHeader>
     <CardBody>
-        <FormField Id="@($"title-{Code}")"
-                   Label="Title (required)"
-                   Required="true"
+        <FormField Id="@($"{TextKey}-{Code}")"
+                   Label="@($"{TextLabel} ({(TextRequired ? "required" : "optional")})")"
+                   Required="TextRequired"
                    Value="@Title"
                    ValueChanged="TitleChanged"
-                   Error="@ErrorFor("title")" />
+                   Error="@ErrorFor(TextKey)" />
 
         <FormField Id="@($"description-{Code}")"
                    Label="Description (optional)"
@@ -26,6 +26,15 @@
 
     [Parameter, EditorRequired]
     public string Code { get; set; } = "";
+
+    [Parameter]
+    public string TextLabel { get; set; } = "Title";
+
+    [Parameter]
+    public bool TextRequired { get; set; } = true;
+
+    [Parameter]
+    public string TextKey { get; set; } = "title";
 
     [Parameter]
     public string Title { get; set; } = "";
