@@ -3,6 +3,7 @@ using Entities;
 using Microsoft.AspNetCore.Mvc;
 using Services;
 using WebApi.Mappers;
+using WebApi.Requests;
 
 namespace WebApi.Controllers;
 
@@ -10,7 +11,9 @@ namespace WebApi.Controllers;
 // The entity itself is not sent to the dashboard. (possible example for report) | uses the same DTOs and DtoMapper methods as the admin API 
 [ApiController]
 [Route("api/my-requests")]
-public class MyRequestsController(IMyRequestsService myRequestsService) : ControllerBase
+public class MyRequestsController(
+    IMyRequestsService myRequestsService,
+    IMediaResubmitService resubmitService) : ControllerBase
 {
     // GET api/my-requests : my list
     [HttpGet]
@@ -38,5 +41,22 @@ public class MyRequestsController(IMyRequestsService myRequestsService) : Contro
 
         // RequestAborted stops the copy if the browser cancels the request.
         await myRequestsService.CopyFileToAsync(id, storedFileName, Response.Body, HttpContext.RequestAborted);
+    }
+    
+    // PUT api/my-requests/5/media : fix and resubmit a returned media request.
+    // form and mapper as Edit media --> dashboard can build the request the same way.
+    [HttpPut("{id:int}/media")]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<ChangeRequestDto>> ResubmitMedia(
+        [FromRoute] int id, [FromForm] UpdateMediaForm form, CancellationToken cancellationToken)
+    {
+        // "await using" closes the stream afterwards/ file null
+        await using Stream? content = form.File?.OpenReadStream();
+
+        ChangeRequest request = await resubmitService.ResubmitAsync(
+            id, UpdateMediaMapper.ToCommand(form, content), cancellationToken);
+
+        // 202 Accepted: saved, but still waiting for the Main Admin.
+        return Accepted(DtoMapper.ToDto(request));
     }
 }

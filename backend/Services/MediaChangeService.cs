@@ -31,9 +31,8 @@ public class MediaChangeService(
             mediaType = fileValidator.Check(command.FileName ?? "", command.Length, validation);
         }
 
-        LocalizedTextValidator.Required("Title", command.Title, validation);
-        LocalizedTextValidator.OptionalAllOrNone("Description", command.Description, validation);
-        await MediaSubmissionRules.CheckTechnologiesAsync(technologyRepository, command.TechnologyTypes, validation);
+        await MediaSubmissionRules.CheckFieldsAsync(
+            technologyRepository, command.Title, command.Description, command.TechnologyTypes, validation);
 
         validation.ThrowIfAny();
 
@@ -54,7 +53,7 @@ public class MediaChangeService(
             OriginalFileName = storedFileName is null ? null : command.FileName,
             ContentType = storedFileName is null
                 ? null
-                : string.IsNullOrWhiteSpace(command.ContentType) ? "application/octet-stream" : command.ContentType
+                : MediaSubmissionRules.ContentTypeOrDefault(command.ContentType)
         };
 
         List<string> storedFiles = [];

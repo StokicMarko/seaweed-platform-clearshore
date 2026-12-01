@@ -145,7 +145,7 @@ public class MediaChangeRequestApplier(
     }
 
     // Reads the JSON with the same settings the submitter wrote it with.
-    private static MediaSubmission ReadPayload(ChangeRequest request)
+    internal static MediaSubmission ReadPayload(ChangeRequest request) //other classes in services can use it (
     {
         if (string.IsNullOrWhiteSpace(request.PayloadJson))
         {
