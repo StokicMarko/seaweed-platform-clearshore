@@ -1,7 +1,5 @@
 using Entities;
 using RepositoryContracts;
-using Services;
-using Xunit;
 
 namespace Services.Tests;
 
@@ -88,30 +86,4 @@ public class FakeCurrentUser : ICurrentUser
 {
     public int Id => 7;
     public UserRole Role => UserRole.Staff;
-}
-/// Saving always fails, like a data server that is down.
-public class FailingChangeRequestRepository : IChangeRequestRepository
-{
-    public DataAccessException Error { get; } = new("The data server is down.", new Exception());
-
-    public Task<ChangeRequest> CreateAsync(ChangeRequest request) => throw Error;
-
-    public Task<List<ChangeRequest>> GetManyAsync(ChangeTarget? targetType, int? targetId, ChangeStatus? status) => throw new NotImplementedException();
-    public Task<ChangeRequest> GetSingleAsync(int id) => throw new NotImplementedException();
-    public Task<ChangeRequest> UpdateStatusAsync(int id, ChangeStatus status) => throw new NotImplementedException();
-    public Task DeleteAsync(int id) => throw new NotImplementedException();
-}
-
-public static class ValidationErrors
-{
-    /// ValidationCollector has no public list, so read the messages through ThrowIfAny.
-    public static IReadOnlyList<string> Of(ValidationCollector validation)
-    {
-        if (!validation.HasErrors)
-        {
-            return [];
-        }
-
-        return Assert.Throws<ValidationFailedException>(validation.ThrowIfAny).Errors;
-    }
 }
