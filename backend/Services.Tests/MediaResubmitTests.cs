@@ -11,7 +11,7 @@ namespace Services.Tests;
 public class MediaResubmitTests
 {
     private readonly FakeMyRequestsRepository _mine = new();
-    private readonly SingleRequestRepository.DeleteTrackingFileRepository _files = new();
+    private readonly DeleteTrackingFileRepository _files = new();
 
     // A request that already has its own uploaded file, "old-upload.png".
     private static ChangeRequest Request(

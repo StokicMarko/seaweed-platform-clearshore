@@ -46,32 +46,32 @@ public class SingleRequestRepository(ChangeRequest stored) : IChangeRequestRepos
             : throw new NotFoundException("Change request not found.");
 
     public Task<ChangeRequest> CreateAsync(ChangeRequest request) => throw new NotImplementedException();
+
     public Task<List<ChangeRequest>> GetManyAsync(ChangeTarget? targetType, int? targetId, ChangeStatus? status) =>
         throw new NotImplementedException();
+
     public Task<ChangeRequest> UpdateStatusAsync(int id, ChangeStatus status) => throw new NotImplementedException();
     public Task DeleteAsync(int id) => throw new NotImplementedException();
-    
-    
-    
-    // Remembers which files were saved and deleted.
-    public class DeleteTrackingFileRepository : IFileRepository
+}
+
+// Remembers which files were saved and deleted.
+public class DeleteTrackingFileRepository : IFileRepository
+{
+    public List<string> Saved { get; } = [];
+    public List<string> Deleted { get; } = [];
+
+    public Task<string> SaveAsync(Stream content, string originalFileName, CancellationToken cancellationToken)
     {
-        public List<string> Saved { get; } = [];
-        public List<string> Deleted { get; } = [];
-
-        public Task<string> SaveAsync(Stream content, string originalFileName, CancellationToken cancellationToken)
-        {
-            Saved.Add("new-stored.png");
-            return Task.FromResult("new-stored.png");
-        }
-
-        public Task DeleteAsync(string storedFileName)
-        {
-            Deleted.Add(storedFileName);
-            return Task.CompletedTask;
-        }
-
-        public Task CopyToAsync(string storedFileName, Stream destination, CancellationToken cancellationToken) =>
-            throw new NotImplementedException();
+        Saved.Add("new-stored.png");
+        return Task.FromResult("new-stored.png");
     }
+
+    public Task DeleteAsync(string storedFileName)
+    {
+        Deleted.Add(storedFileName);
+        return Task.CompletedTask;
+    }
+
+    public Task CopyToAsync(string storedFileName, Stream destination, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 }
