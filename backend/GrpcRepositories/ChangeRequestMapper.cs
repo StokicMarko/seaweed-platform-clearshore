@@ -41,11 +41,12 @@ internal static class ChangeRequestMapper
         CreatedAt = proto.CreatedAt.ToDateTimeOffset()
     };
 
-    
+    // Filter message for GetMany.
     public static Generated.GetManyChangeRequestsRequest ToGetManyRequest(
         ChangeTarget? targetType,
         int? targetId,
-        ChangeStatus? status)
+        ChangeStatus? status,
+        int? requestedBy = null)
     {
         Generated.GetManyChangeRequestsRequest proto = new();
 
@@ -64,6 +65,11 @@ internal static class ChangeRequestMapper
             proto.Status = ToProto(status.Value);
         }
 
+        if (requestedBy is not null)
+        {
+            proto.RequestedBy = requestedBy.Value;
+        }
+
         return proto;
     }
     
@@ -74,6 +80,15 @@ internal static class ChangeRequestMapper
         Status = ToProto(status)
     };
 
+    //Update (resubmit):  request, new payload and new status. (converts to grpc enum)
+    public static Generated.UpdateChangeRequestRequest ToUpdateRequest(
+        int id, string payloadJson, ChangeStatus status) => new()
+    {
+        Id = id,
+        PayloadJson = payloadJson,
+        Status = ToProto(status)
+    };
+    
     private static Generated.ChangeTarget ToProto(ChangeTarget target) => target switch
     {
         ChangeTarget.News => Generated.ChangeTarget.News,

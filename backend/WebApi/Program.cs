@@ -23,6 +23,8 @@ builder.Services.AddScoped<IMediaRepository, MediaGrpcRepository>();
 builder.Services.AddScoped<ITechnologyRepository, TechnologyGrpcRepository>();
 builder.Services.AddScoped<IFileRepository, FileGrpcRepository>();                      
 builder.Services.AddScoped<IChangeRequestRepository, ChangeRequestGrpcRepository>();   
+// My requests (UC08): separate interface, implemented by the same repository class.
+builder.Services.AddScoped<IMyRequestsRepository, ChangeRequestGrpcRepository>();
 
 builder.Services.Configure<MediaUploadOptions>(builder.Configuration.GetSection(MediaUploadOptions.SectionName));  
 builder.Services.Configure<CurrentUserOptions>(builder.Configuration.GetSection(CurrentUserOptions.SectionName)); 

@@ -47,13 +47,14 @@ public class ChangeRequestGrpcService extends ChangeRequestDataGrpc.ChangeReques
     }
 
     @Override
-    public void getMany(ChangeRequestProto.GetManyChangeRequestsRequest request,
+    public void getMany(ChangeRequestProto.GetManyChangeRequestsRequest request, //java only applies the filter
         StreamObserver<ChangeRequestProto.ChangeRequestList> out) {
         try {
             List<ChangeRequest> found = changeRequestRepository.findFiltered(
-                request.hasTargetType() ? ChangeRequestMapper.toEntity(request.getTargetType()) : null,
-                request.hasTargetId() ? request.getTargetId() : null,
-                request.hasStatus() ? ChangeRequestMapper.toEntity(request.getStatus()) : null);
+                    request.hasTargetType() ? ChangeRequestMapper.toEntity(request.getTargetType()) : null, //has... .net sent it?
+                    request.hasTargetId() ? request.getTargetId() : null,
+                    request.hasStatus() ? ChangeRequestMapper.toEntity(request.getStatus()) : null,
+                    request.hasRequestedBy() ? request.getRequestedBy() : null);
             out.onNext(ChangeRequestMapper.toProtoList(found));
             out.onCompleted();
         } catch (IllegalArgumentException e) {
@@ -100,6 +101,41 @@ public class ChangeRequestGrpcService extends ChangeRequestDataGrpc.ChangeReques
             log.error("Could not update the change request status", e);
             out.onError(Status.INTERNAL
                 .withDescription("Could not update the change request status").asRuntimeException());
+        }
+    }
+
+    @Override
+    public void update(ChangeRequestProto.UpdateChangeRequestRequest request,   //replaces the payload and status of one request (resubmit)
+                       StreamObserver<ChangeRequestProto.ChangeRequest> out) {
+                    //^ how answer: onNext sends the result
+                                // onCompleted ends the call
+                                // onError ends the call with an error instead
+
+        try {
+            // Convert (first) so bad status stops before the database is used.
+            ChangeStatus status = ChangeRequestMapper.toEntity(request.getStatus());
+
+            // Find the request (opt)
+            Optional<ChangeRequest> found = changeRequestRepository.findById(request.getId());
+            if (found.isEmpty()) {
+                out.onError(notFound(request.getId()));
+                return; // stop, the call is already answered
+            }
+
+            // Change the object -> save it (already has an id, save updates row)
+            found.get().update(request.getPayloadJson(), status);
+            ChangeRequest saved = changeRequestRepository.save(found.get());
+
+            // Map saved entity back to a gRPC message and send it to .NET.
+            out.onNext(ChangeRequestMapper.toProto(saved));
+            out.onCompleted();
+        } catch (IllegalArgumentException | DataIntegrityViolationException e) {
+            // sent data - wrong (unknown status, or data the database refuse)
+            out.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+        } catch (RuntimeException e) {
+            log.error("Could not update the change request", e);
+            out.onError(Status.INTERNAL
+                    .withDescription("Could not update the change request").asRuntimeException());
         }
     }
 

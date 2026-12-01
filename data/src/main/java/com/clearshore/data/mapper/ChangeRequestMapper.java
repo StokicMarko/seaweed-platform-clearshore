@@ -8,18 +8,22 @@ import com.clearshore.data.generated.ChangeRequestProto;
 
 import java.util.List;
 
+//Mapper = keeps gRPC classes and database classes separate
 public final class ChangeRequestMapper {
 
     private ChangeRequestMapper() {
     }
 
-    public static ChangeRequest toEntity(ChangeRequestProto.ChangeRequest proto) {
+// Optional fields: hasX() checks if a value was sent. If not, we store null.
+    public static ChangeRequest toEntity(ChangeRequestProto.ChangeRequest proto) { //Turns the gRPC message (what .NET sends) into the JPA entity (what is saved).
+//
         return new ChangeRequest(
                 toEntity(proto.getTargetType()),
                 toEntity(proto.getType()),
-                proto.hasTargetId() ? proto.getTargetId() : null,
+                proto.hasTargetId() ? proto.getTargetId() : null,           //  Optional fields = hasX() | sent if not null.
                 proto.hasPayloadJson() ? proto.getPayloadJson() : null,
-                proto.getRequestedBy());
+                proto.getRequestedBy(),
+                toEntity(proto.getStatus()));
     }
 
     public static ChangeRequestProto.ChangeRequest toProto(ChangeRequest request) {
