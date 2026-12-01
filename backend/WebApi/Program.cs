@@ -42,6 +42,10 @@ builder.Services.AddScoped<IChangeRequestApplier, MediaChangeRequestApplier>();
 builder.Services.AddScoped<IChangeRequestApplierRegistry, ChangeRequestApplierRegistry>();
 // The Main Admin's review work (list, open, approve, decline, return).
 builder.Services.AddScoped<IChangeRequestReviewService, ChangeRequestReviewService>();
+// A staff member's own requests.
+builder.Services.AddScoped<IMyRequestsService, MyRequestsService>();
+// Edit and resubmit a returned media request (UC08).
+builder.Services.AddScoped<IMediaResubmitService, MediaResubmitService>();
 
 // The server must accept the biggest allowed file, or large videos fail  (before rules run)
 MediaUploadOptions uploadOptions = builder.Configuration
