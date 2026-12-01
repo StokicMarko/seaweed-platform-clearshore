@@ -45,6 +45,12 @@ public class ChangeRequestReviewService(
 
         // 1. Delete the files stored  first. If step 2 fails, declining again finishes the job.
         IChangeRequestApplier applier = applierRegistry.GetFor(request.TargetType);
+        // Business rule (.NET decides): a change that is already live cannot be declined.
+        if (await applier.IsAlreadyAppliedAsync(request, CancellationToken.None))
+        {
+            throw new ValidationFailedException(
+                ["This change is already applied, so it cannot be declined. Approve it again to finish."]);
+        }
         await applier.CleanupAsync(request, CancellationToken.None);
 
         // 2. Erase the request
