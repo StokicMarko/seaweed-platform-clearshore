@@ -113,11 +113,14 @@
                     Decline
                 </button>
 
-                <button type="button"
-                        disabled="@(!CanReview || selectedAction is not null)"
-                        @onclick="() => BeginConfirmation(ReviewAction.Return)">
-                    Return
-                </button>
+                @if (!IsDelete)
+                {
+                    <button type="button"
+                            disabled="@(!CanReview || selectedAction is not null)"
+                            @onclick="() => BeginConfirmation(ReviewAction.Return)">
+                        Return
+                    </button>
+                }
             </div>
 
             @if (selectedAction is not null)
@@ -204,6 +207,15 @@
         string.Equals(
             request.Status,
             "Pending",
+            StringComparison.OrdinalIgnoreCase);
+
+    // A delete request has nothing to edit, so Return is not offered for it.
+    // The server refuses it as well; this only hides the button.
+    private bool IsDelete =>
+        request is not null &&
+        string.Equals(
+            request.Type,
+            "Delete",
             StringComparison.OrdinalIgnoreCase);
 
     private bool CanReview =>
