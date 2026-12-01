@@ -15,12 +15,7 @@ public class ChangeRequestGrpcRepository(Generated.ChangeRequestData.ChangeReque
         });
 
     public Task<List<ChangeRequest>> GetManyAsync(ChangeTarget? targetType, int? targetId, ChangeStatus? status) =>
-        GrpcCall.RunAsync(async () =>
-        {
-            Generated.ChangeRequestList reply =
-                await client.GetManyAsync(ChangeRequestMapper.ToGetManyRequest(targetType, targetId, status));
-            return reply.Items.Select(item => ChangeRequestMapper.ToEntity(item)).ToList();
-        });
+        ListAsync(ChangeRequestMapper.ToGetManyRequest(targetType, targetId, status));
 
     public Task<ChangeRequest> GetSingleAsync(int id) =>
         GrpcCall.RunAsync(async () =>
@@ -43,10 +38,26 @@ public class ChangeRequestGrpcRepository(Generated.ChangeRequestData.ChangeReque
             await client.DeleteAsync(new Generated.ChangeRequestId { Id = id });
         });
     
-    // The gRPC calls are written in #175.
+    // Myrequests - same GetMany call, filtered only by the requester.
     public Task<List<ChangeRequest>> GetByRequesterAsync(int requestedBy) =>
-        throw new NotImplementedException("Built in #175.");
+        ListAsync(ChangeRequestMapper.ToGetManyRequest(null, null, null, requestedBy: requestedBy));
 
+    // Resubmit: sends t new payload and status, returns the saved request.
+    // GrpcCall turns gRPC errors into exceptions - NOT_FOUND --> NotFoundException, other errors become DataAccessException.
     public Task<ChangeRequest> UpdateAsync(int id, string payloadJson, ChangeStatus status) =>
-        throw new NotImplementedException("Built in #175.");
+        GrpcCall.RunAsync(async () =>
+        {
+            Generated.ChangeRequest reply =
+                await client.UpdateAsync(ChangeRequestMapper.ToUpdateRequest(id, payloadJson, status));
+            return ChangeRequestMapper.ToEntity(reply);
+        });
+
+    // Shared by both list methods, so the call and the mapping are written once.
+    private Task<List<ChangeRequest>> ListAsync(Generated.GetManyChangeRequestsRequest filter) =>
+        GrpcCall.RunAsync(async () =>
+        {
+            Generated.ChangeRequestList reply = await client.GetManyAsync(filter);
+            return reply.Items.Select(item => ChangeRequestMapper.ToEntity(item)).ToList();
+        });
+
 }
