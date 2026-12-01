@@ -30,11 +30,11 @@ public class ChangeRequestReviewService(
         RequireMainAdmin();
         ChangeRequest request = await GetPendingRequestAsync(id);
 
-        // 1. Apply the change. If this fails the request stays, so the admin can try again.
+        // Apply the change. If this fails the request stays, so the admin can try again.
         IChangeRequestApplier applier = applierRegistry.GetFor(request.TargetType);
         await applier.ApplyAsync(request, CancellationToken.None);   
         
-        // 2. Only now delete the request. If this fails, approving again is safe (the applier repeats safely).
+        //Only now delete the request. If this fails, approving again is safe (the applier repeats safely).
         await changeRequestRepository.DeleteAsync(id);
     }
 
@@ -65,11 +65,8 @@ public class ChangeRequestReviewService(
         RequireMainAdmin();
         ChangeRequest request = await GetPendingRequestAsync(id);
 
-        // Only a file the applier says belongs to this request can be opened.
-        IChangeRequestApplier applier = applierRegistry.GetFor(request.TargetType);
-        RequestFile? file = applier.GetFiles(request).FirstOrDefault(f => f.StoredFileName == storedFileName);//give me the first entry that matches, or nothing if there is none
-
-        return file ?? throw new NotFoundException("That file does not belong to this request.");
+        // Only a file that belongs to this request can be opened (shared rule).
+        return applierRegistry.FindFile(request, storedFileName);
     }
 
     public async Task CopyFileToAsync(int id, string storedFileName, Stream destination,

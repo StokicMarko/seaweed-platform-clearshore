@@ -1,0 +1,42 @@
+﻿using ApiContracts.ChangeRequests;
+using Entities;
+using Microsoft.AspNetCore.Mvc;
+using Services;
+using WebApi.Mappers;
+
+namespace WebApi.Controllers;
+
+// REST API for My requests, called by the Blazor dashboard. | The controller has no business rules: it receives the HTTP call, asks the service, and returns DTOs.
+// The entity itself is not sent to the dashboard. (possible example for report) | uses the same DTOs and DtoMapper methods as the admin API 
+[ApiController]
+[Route("api/my-requests")]
+public class MyRequestsController(IMyRequestsService myRequestsService) : ControllerBase
+{
+    // GET api/my-requests : my list
+    [HttpGet]
+    public async Task<ActionResult<List<ChangeRequestDto>>> GetMany()
+    {
+        List<ChangeRequest> requests = await myRequestsService.GetManyAsync();
+        return requests.Select(DtoMapper.ToDto).ToList();
+    }
+
+    // GET api/my-requests/5 : one request with its proposed data (payload)
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ChangeRequestDetailDto>> GetSingle([FromRoute] int id)
+    {
+        ChangeRequest request = await myRequestsService.GetSingleAsync(id);
+        return DtoMapper.ToDetailDto(request);
+    }
+
+    // GET api/my-requests/5/files/abc.png : file preview, sent as a stream
+    [HttpGet("{id:int}/files/{storedFileName}")]
+    public async Task GetFile([FromRoute] int id, [FromRoute] string storedFileName)
+    {
+        // The checks run first and give the content type for the response.
+        RequestFile file = await myRequestsService.GetFileAsync(id, storedFileName);
+        Response.ContentType = file.ContentType;
+
+        // RequestAborted stops the copy if the browser cancels the request.
+        await myRequestsService.CopyFileToAsync(id, storedFileName, Response.Body, HttpContext.RequestAborted);
+    }
+}
