@@ -8,8 +8,6 @@ import com.clearshore.data.generated.MediaProto;
 import com.clearshore.data.mapper.MediaMapper;
 import com.clearshore.data.repository.MediaRepository;
 import com.clearshore.data.repository.TechnologyRepository;
-import com.clearshore.data.storage.FileStorage;
-import com.google.protobuf.ByteString;
 import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
@@ -19,9 +17,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.grpc.server.service.GrpcService;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.NoSuchFileException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -31,18 +26,17 @@ import java.util.Set;
 public class MediaGrpcService extends MediaDataGrpc.MediaDataImplBase {
 
     private static final Logger log = LoggerFactory.getLogger(MediaGrpcService.class);
-    private static final int CHUNK_SIZE = 64 * 1024;
 
     private final MediaRepository mediaRepository;
     private final TechnologyRepository technologyRepository;
-    private final FileStorage fileStorage;
+    private final FileChunkStreamer fileChunkStreamer;
 
     public MediaGrpcService(MediaRepository mediaRepository,
         TechnologyRepository technologyRepository,
-        FileStorage fileStorage) {
+        FileChunkStreamer fileChunkStreamer) {
         this.mediaRepository = mediaRepository;
         this.technologyRepository = technologyRepository;
-        this.fileStorage = fileStorage;
+        this.fileChunkStreamer = fileChunkStreamer;
     }
 
     @Override
@@ -73,20 +67,8 @@ public class MediaGrpcService extends MediaDataGrpc.MediaDataImplBase {
             responseObserver.onError(notFound("Media " + request.getId() + " not found"));
             return;
         }
-        try (InputStream input = fileStorage.open(media.get().getStoredFileName())) {
-            byte[] buffer = new byte[CHUNK_SIZE];
-            int read;
-            while ((read = input.read(buffer)) != -1) {
-                responseObserver.onNext(CommonProto.FileChunk.newBuilder()
-                    .setData(ByteString.copyFrom(buffer, 0, read))
-                    .build());
-            }
-            responseObserver.onCompleted();
-        } catch (NoSuchFileException e) {
-            responseObserver.onError(notFound("The file of media " + request.getId() + " is missing"));
-        } catch (IOException e) {
-            responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
-        }
+        fileChunkStreamer.stream(media.get().getStoredFileName(),
+            "The file of media " + request.getId() + " is missing", responseObserver);
     }
 
     // Safe to repeat: if a media item already uses this stored_file_name, it is returned and nothing is created.

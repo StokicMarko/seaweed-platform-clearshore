@@ -58,6 +58,42 @@ public class MediaChangeRequestApplier(
             await TryDeleteFileAsync(submission.StoredFileName);
         }
     }
+    
+    public async Task<bool> IsAlreadyAppliedAsync(ChangeRequest request, CancellationToken cancellationToken) // data shows change has happended?
+    {
+        // Delete: applied when the item is gone. 
+        if (request.Type == ChangeType.Delete)
+        {                               //id? if so deleted id and if no id = false 
+            return request.TargetId is int deletedId && await FindMediaAsync(deletedId) is null; //id exixsts and name given 
+        }
+
+        MediaSubmission submission;
+        try
+        {
+            submission = ReadPayload(request);
+        }
+        catch (ValidationFailedException)
+        {
+            // A broken payload must not stop the admin from declining.
+            return false;
+        }
+
+        // New file: applied when a published item uses it.
+        if (submission.StoredFileName is not null)
+        {
+            List<Media> published = await mediaRepository.GetManyAsync(null); //no technology filter = *
+            return published.Any(media => media.StoredFileName == submission.StoredFileName);
+        }
+
+        // Update that keeps the file: applied when the item changed after the request was made.
+        if (request.Type == ChangeType.Update && request.TargetId is int updatedId)
+        {
+            Media? current = await FindMediaAsync(updatedId);
+            return current is not null && current.UpdatedAt > request.CreatedAt;
+        }
+
+        return false;
+    }
 
     // Admin preview: the file uploaded for this request (none for a delete, or an update that keeps the file).
     public IReadOnlyList<RequestFile> GetFiles(ChangeRequest request)
@@ -144,6 +180,19 @@ public class MediaChangeRequestApplier(
         await TryDeleteFileAsync(current.StoredFileName);
     }
 
+    // Null when the item does not exist.
+    private async Task<Media?> FindMediaAsync(int id)
+    {
+        try
+        {
+            return await mediaRepository.GetSingleAsync(id);
+        }
+        catch (NotFoundException)
+        {
+            return null;
+        }
+    }
+    
     // Reads the JSON with the same settings the submitter wrote it with.
     internal static MediaSubmission ReadPayload(ChangeRequest request) //other classes in services can use it (
     {
