@@ -6,7 +6,7 @@ namespace Services.Tests;
 //  acts like a data server that is down when we try to save a change request.
 // test what ChangeRequestSubmitter does on failure
 //Dependency injection makes it work: submitter depends on the IChangeRequestRepository interface, not on the gRPC class (dependency inversion), and receives it in its constructor.
-public class FailingChangeRequestRepository : IChangeRequestRepository //done by Alex but moved because of single responsability principle
+public class FailingChangeRequestRepository : IChangeRequestRepository //done by Alex but moved because of organization
 {
     // Check:  exact error object reaches the caller, even if deleting the stored files fails too.
     public DataAccessException Error { get; } = new("The data server is down.", new Exception());
