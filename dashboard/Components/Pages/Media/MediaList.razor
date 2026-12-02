@@ -1,8 +1,10 @@
 @page "/media"
 @using ApiContracts.Media
 @using Dashboard.Components.Shared
+@using Dashboard.Services.Loading
 @using Dashboard.Services.Media
 @inject IMediaReader MediaReader
+@implements IDisposable
 
 <PageTitle>Media</PageTitle>
 
@@ -10,109 +12,184 @@
     <PageMainTitle HtmlTag="h1">Media</PageMainTitle>
 </PageHeader>
 
-@if (errorMessage is not null)
+<div class="mb-3">
+    <ActionButton OnClick="LoadAsync"
+                  Disabled="@loading">
+        @(loading ? "Loading..." : "Refresh")
+    </ActionButton>
+</div>
+
+@if (mediaLoader.ErrorMessage is not null)
 {
     <StatusMessage IsError="true"
                    Title="Could not load media.">
-        <p class="mb-0">@errorMessage</p>
+        <p class="mb-0">@mediaLoader.ErrorMessage</p>
     </StatusMessage>
+
+    <ActionButton OnClick="LoadAsync"
+                  Disabled="@loading">
+        Try again
+    </ActionButton>
 }
 else if (media is null)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">Loading...</Alert>
-}
-else if (media.Count == 0)
-{
-    <Alert BackgroundColor="TablerColor.Info">No media published yet.</Alert>
+    <Alert BackgroundColor="TablerColor.Info" role="status">Loading media...</Alert>
 }
 else
 {
-    <Card>
-    <div class="table-responsive">
-    <table class="table table-vcenter card-table">
-        <thead>
-            <tr>
-                <th scope="col">Id</th>
-                <th scope="col">Technologies</th>
-                <th scope="col">Type</th>
-                <th scope="col">Title (EN)</th>
-                <th scope="col">Title (ES)</th>
-                <th scope="col">Title (FR)</th>
-                <th scope="col">File</th>
-                <th scope="col">Published</th>
-                <th scope="col">Actions</th>
-            </tr>
-        </thead>
+    @if (requestLoader.IsLoading)
+    {
+        <Alert BackgroundColor="TablerColor.Info" role="status">
+            Checking open change requests...
+        </Alert>
+    }
 
-        <tbody>
-            @foreach (MediaDto item in media)
-            {
-                <tr @key="item.Id">
-                    <td>@item.Id</td>
+    @if (requestLoader.ErrorMessage is not null)
+    {
+        <StatusMessage IsError="true"
+                       Title="Could not check open change requests.">
+            <p class="mb-0">@requestLoader.ErrorMessage</p>
+            <p class="mb-0">
+                Edit and Delete remain unavailable until
+                the request status can be checked.
+            </p>
+        </StatusMessage>
 
-                    <td>
-                        @string.Join(
-                            ", ",
-                            item.Technologies.Select(t => t.Type))
-                    </td>
+        <ActionButton OnClick="LoadAsync"
+                      Disabled="@loading">
+            Try again
+        </ActionButton>
+    }
 
-                    <td><Badge BadgeType="BadgeType.Light">@item.MediaType</Badge></td>
-                    <td>@item.Title.En</td>
-                    <td>@item.Title.Es</td>
-                    <td>@item.Title.Fr</td>
-
-                    <td>
-                        <a href="@MediaReader.GetFileUrl(item)"
-                           target="_blank"
-                           rel="noopener noreferrer">
-                            @item.FileName
-                        </a>
-                    </td>
-
-                    <td>
-                        @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
-                    </td>
-
-                    <td class="text-nowrap">
-                        <Button Type="ButtonType.Link"
-                                LinkTo="@($"media/{item.Id}/edit")"
-                                Size="ButtonSize.Small"
-                                aria-label="@($"Edit {item.Title.En}")">
-                            Edit
-                        </Button>
-
-                        <Button Type="ButtonType.Link"
-                                LinkTo="@($"media/{item.Id}/delete")"
-                                Size="ButtonSize.Small"
-                                BackgroundColor="TablerColor.Danger"
-                                aria-label="@($"Delete {item.Title.En}")">
-                            Delete
-                        </Button>
-                    </td>
+    @if (media.Count == 0)
+    {
+        <Alert BackgroundColor="TablerColor.Info">No media published yet.</Alert>
+    }
+    else
+    {
+        <Card>
+        <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th scope="col">Id</th>
+                    <th scope="col">Technologies</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Title (EN)</th>
+                    <th scope="col">Title (ES)</th>
+                    <th scope="col">Title (FR)</th>
+                    <th scope="col">File</th>
+                    <th scope="col">Published</th>
+                    <th scope="col">Actions</th>
                 </tr>
-            }
-        </tbody>
-    </table>
-    </div>
-    </Card>
+            </thead>
+
+            <tbody>
+                @foreach (MediaDto item in media)
+                {
+                    <tr @key="item.Id">
+                        <td>@item.Id</td>
+
+                        <td>
+                            @string.Join(
+                                ", ",
+                                item.Technologies.Select(t => t.Type))
+                        </td>
+
+                        <td><Badge BadgeType="BadgeType.Light">@item.MediaType</Badge></td>
+                        <td>@item.Title.En</td>
+                        <td>@item.Title.Es</td>
+                        <td>@item.Title.Fr</td>
+
+                        <td>
+                            <a href="@MediaReader.GetFileUrl(item)"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                @item.FileName
+                            </a>
+                        </td>
+
+                        <td>
+                            @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
+                        </td>
+
+                        <td class="text-nowrap">
+                            <MediaRequestActions
+                                MediaId="@item.Id"
+                                Title="@item.Title.En"
+                                Requests="@requestLoader.Data" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+        </Card>
+    }
 }
 
 @code {
-    private List<MediaDto>? media;
-    private string? errorMessage;
+    private readonly PageLoader<List<MediaDto>> mediaLoader = new();
 
-    protected override async Task OnInitializedAsync()
+    private readonly PageLoader<List<OpenMediaRequestDto>>
+        requestLoader = new();
+
+    private List<MediaDto>? media => mediaLoader.Data;
+
+    private bool loading =>
+        mediaLoader.IsLoading || requestLoader.IsLoading;
+
+    protected override Task OnInitializedAsync()
     {
-        try
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        Task<bool> mediaTask = mediaLoader.LoadAsync(
+            _ => MediaReader.GetManyAsync(),
+            "The media list could not be loaded. Please try again.");
+
+        Task<bool> requestTask = requestLoader.LoadAsync(
+            LoadOpenRequestsAsync,
+            "The request status could not be checked. Please try again.");
+
+        await Task.WhenAll(mediaTask, requestTask);
+    }
+
+    private async Task<List<OpenMediaRequestDto>> LoadOpenRequestsAsync(
+        CancellationToken cancellationToken)
+    {
+        List<OpenMediaRequestDto> requests =
+            await MediaReader.GetOpenRequestsAsync(cancellationToken);
+
+        // An invalid response must not accidentally enable actions.
+        if (requests.Any(request =>
+                request.MediaId <= 0 ||
+                !IsOpenStatus(request.Status)))
         {
-            media = await MediaReader.GetManyAsync();
+            throw new InvalidOperationException(
+                "The open-request response contains invalid data.");
         }
-        catch (Exception ex) when (
-            ex is HttpRequestException or
-            System.Text.Json.JsonException or
-            OperationCanceledException)
-        {
-            errorMessage = ex.Message;
-        }
+
+        return requests;
+    }
+
+    private static bool IsOpenStatus(string? status)
+    {
+        return string.Equals(
+                   status,
+                   "Pending",
+                   StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(
+                   status,
+                   "Returned",
+                   StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void Dispose()
+    {
+        mediaLoader.Dispose();
+        requestLoader.Dispose();
     }
 }
