@@ -17,11 +17,10 @@
 
 <PageTitle>Edit media</PageTitle>
 
-<PageHeader>
-    <PagePretitle>CONTENT OPERATIONS</PagePretitle>
-    <PageMainTitle HtmlTag="h1">Edit media</PageMainTitle>
-    <a href="media">Back to Manage media</a>
-</PageHeader>
+<PageHeading Pretitle="CONTENT OPERATIONS"
+             Title="Edit media"
+             BackUrl="media"
+             BackLabel="Back to Manage media" />
 
     @if (loading)
     {
@@ -93,7 +92,7 @@
 
         @if (savedRequest is not null)
         {
-            <StatusMessage Title="@($"Submitted for approval — request #{savedRequest.Id}")">
+            <StatusMessage Title="Submitted for approval">
                 <p>
                     Status: <StatusBadge Status="Pending" />
                     The published media stays unchanged until the Main Admin approves this request.

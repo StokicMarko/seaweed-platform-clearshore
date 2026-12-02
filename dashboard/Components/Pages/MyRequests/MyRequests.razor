@@ -1,0 +1,116 @@
+@page "/my-requests"
+@using ApiContracts.ChangeRequests
+@using Dashboard.Services.Loading
+@using Dashboard.Services.MyRequests
+@inject IMyRequestsReader MyRequestsReader
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<PageTitle>My requests</PageTitle>
+
+<PageHeading Pretitle="CONTENT OPERATIONS" Title="My requests">
+    <Actions>
+        <Button OnClick="LoadAsync"
+                Disabled="@pageLoader.IsLoading"
+                title="Refresh"
+                aria-label="Refresh my requests">
+            <Icon IconType="DashboardIcons.Refresh"
+                  CssClass="text-secondary m-0"
+                  Animation="@(pageLoader.IsLoading ? IconAnimation.Rotate : IconAnimation.None)" />
+        </Button>
+    </Actions>
+</PageHeading>
+
+<p>Your change requests that are waiting for review or were returned to you for correction. Select a row to see its details.</p>
+
+@if (pageLoader.IsLoading)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">Loading your requests...</Alert>
+}
+else if (pageLoader.ErrorMessage is not null)
+{
+    <StatusMessage IsError="true" Title="Your requests could not be loaded.">
+        <p class="mb-0">@pageLoader.ErrorMessage</p>
+    </StatusMessage>
+}
+else if (requests is not null && requests.Count == 0)
+{
+    <StatusMessage Title="You have no requests.">
+        <p class="mb-0">Requests you submit appear here until the Main Admin approves or declines them.</p>
+    </StatusMessage>
+}
+else if (requests is not null)
+{
+    <Card>
+        <div class="table-responsive">
+            <table class="table table-vcenter table-hover card-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Id</th>
+                        <th scope="col">Content</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Item id</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (ChangeRequestDto request in requests)
+                    {
+                        <tr @key="request.Id"
+                            class="request-row"
+                            @onclick="() => OpenDetails(request.Id)">
+                            <td>
+                                <a href="@DetailsUrl(request.Id)"
+                                   class="text-reset text-decoration-none"
+                                   aria-label="@($"View request {request.Id}")">
+                                    @request.Id
+                                </a>
+                            </td>
+                            <td>@request.TargetType</td>
+                            <td>@request.Type</td>
+                            <td>@(request.TargetId?.ToString() ?? "New")</td>
+                            <td>@request.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td><StatusBadge Status="@request.Status" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </Card>
+}
+
+@code {
+    private readonly PageLoader<List<ChangeRequestDto>> pageLoader = new();
+
+    private List<ChangeRequestDto>? requests => pageLoader.Data;
+
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        await pageLoader.LoadAsync(
+            async cancellationToken =>
+                (await MyRequestsReader.GetManyAsync(cancellationToken))
+                .OrderByDescending(request => request.CreatedAt)
+                .ThenByDescending(request => request.Id)
+                .ToList(),
+            "Your requests could not be loaded. Please try again.");
+    }
+
+    private static string DetailsUrl(int id) => $"my-requests/{id}";
+
+    private void OpenDetails(int id)
+    {
+        Navigation.NavigateTo(DetailsUrl(id));
+    }
+
+    public void Dispose()
+    {
+        pageLoader.Dispose();
+    }
+}

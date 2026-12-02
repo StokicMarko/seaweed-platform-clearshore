@@ -10,11 +10,10 @@
 
 <PageTitle>Delete media</PageTitle>
 
-<PageHeader>
-    <PagePretitle>CONTENT OPERATIONS</PagePretitle>
-    <PageMainTitle HtmlTag="h1">Delete media</PageMainTitle>
-    <a href="media">Back to Manage media</a>
-</PageHeader>
+<PageHeading Pretitle="CONTENT OPERATIONS"
+             Title="Delete media"
+             BackUrl="media"
+             BackLabel="Back to Manage media" />
 
 <Card>
     <CardHeader>
@@ -85,7 +84,7 @@
 
         @if (savedRequest is not null)
         {
-            <StatusMessage Title="@($"Deletion submitted for approval — request #{savedRequest.Id}")">
+            <StatusMessage Title="Deletion submitted for approval">
                 <p>
                     Status: <StatusBadge Status="Pending" />
                     The media stays published until the Main Admin approves this request.

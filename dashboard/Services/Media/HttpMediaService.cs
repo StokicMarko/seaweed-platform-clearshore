@@ -1,6 +1,4 @@
-using System.Net;
 using System.Net.Http.Json;
-using ApiContracts.ChangeRequests;
 using ApiContracts.Media;
 using Dashboard.Models;
 using Dashboard.Services;
@@ -86,7 +84,7 @@ public class HttpMediaService(HttpClient http)
             multipart,
             cancellationToken);
 
-        return await ReadSubmissionAsync(response, cancellationToken);
+        return await SubmissionResponseReader.ReadAsync(response, cancellationToken);
     }
 
     public async Task<MediaSubmissionResult> UpdateMediaAsync(
@@ -109,7 +107,7 @@ public class HttpMediaService(HttpClient http)
             multipart,
             cancellationToken);
 
-        return await ReadSubmissionAsync(response, cancellationToken);
+        return await SubmissionResponseReader.ReadAsync(response, cancellationToken);
     }
 
     public async Task<MediaSubmissionResult> RequestDeleteAsync(
@@ -120,48 +118,6 @@ public class HttpMediaService(HttpClient http)
             $"api/media/{id}",
             cancellationToken);
 
-        return await ReadSubmissionAsync(response, cancellationToken);
-    }
-
-    // The one place that reads the answer of every submission (add, update, delete).
-    private static async Task<MediaSubmissionResult> ReadSubmissionAsync(
-        HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        // Only confirm submission when the API returns a pending request.
-        if (response.StatusCode == HttpStatusCode.Accepted)
-        {
-            ChangeRequestDto? request = await response.Content
-                .ReadFromJsonAsync<ChangeRequestDto>(
-                    cancellationToken: cancellationToken);
-
-            if (request is not null &&
-                request.Id > 0 &&
-                string.Equals(
-                    request.Status,
-                    "Pending",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return new MediaSubmissionResult
-                {
-                    Request = request
-                };
-            }
-
-            return new MediaSubmissionResult
-            {
-                Errors = new()
-                {
-                    "We could not confirm that your submission was saved. Please try again in a moment."
-                }
-            };
-        }
-
-        return new MediaSubmissionResult
-        {
-            Errors = await ApiErrorReader.ReadAsync(
-                response,
-                cancellationToken)
-        };
+        return await SubmissionResponseReader.ReadAsync(response, cancellationToken);
     }
 }
