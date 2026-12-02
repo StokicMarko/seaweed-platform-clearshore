@@ -1,116 +1,146 @@
 @page "/media"
 @using ApiContracts.Media
 @using Dashboard.Components.Shared
+@using Dashboard.Services.Loading
 @using Dashboard.Services.Media
 @inject IMediaReader MediaReader
+@inject NavigationManager Navigation
+@implements IDisposable
 
-<PageTitle>Media</PageTitle>
+<PageTitle>Manage media</PageTitle>
 
-<PageHeading Title="Media" />
+<PageHeading Pretitle="CONTENT OPERATIONS" Title="Manage media">
+    <Actions>
+        <Button OnClick="LoadAsync"
+                Disabled="@pageLoader.IsLoading"
+                title="Refresh"
+                aria-label="Refresh the media list">
+            <Icon IconType="DashboardIcons.Refresh"
+                  CssClass="text-secondary m-0"
+                  Animation="@(pageLoader.IsLoading ? IconAnimation.Rotate : IconAnimation.None)" />
+        </Button>
+    </Actions>
+</PageHeading>
 
-@if (errorMessage is not null)
+<p>The media published on the website. Select a row to see and edit an item. Changes and deletions are sent to the Main Admin for approval.</p>
+
+@if (pageLoader.IsLoading)
 {
-    <StatusMessage IsError="true"
-                   Title="Could not load media.">
-        <p class="mb-0">@errorMessage</p>
+    <Alert BackgroundColor="TablerColor.Info" role="status">Loading the media...</Alert>
+}
+else if (pageLoader.ErrorMessage is not null)
+{
+    <StatusMessage IsError="true" Title="The media could not be loaded.">
+        <p class="mb-0">@pageLoader.ErrorMessage</p>
     </StatusMessage>
 }
-else if (media is null)
+else if (media is not null && media.Count == 0)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">Loading...</Alert>
+    <StatusMessage Title="No media published yet.">
+        <p class="mb-0">Media appears here once the Main Admin approves it.</p>
+    </StatusMessage>
 }
-else if (media.Count == 0)
-{
-    <Alert BackgroundColor="TablerColor.Info">No media published yet.</Alert>
-}
-else
+else if (media is not null)
 {
     <Card>
-    <div class="table-responsive">
-    <table class="table table-vcenter card-table">
-        <thead>
-            <tr>
-                <th scope="col">Id</th>
-                <th scope="col">Technologies</th>
-                <th scope="col">Type</th>
-                <th scope="col">Title (EN)</th>
-                <th scope="col">Title (ES)</th>
-                <th scope="col">Title (FR)</th>
-                <th scope="col">File</th>
-                <th scope="col">Published</th>
-                <th scope="col">Actions</th>
-            </tr>
-        </thead>
+        <div class="table-responsive">
+            <table class="table table-vcenter table-hover card-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Id</th>
+                        <th scope="col">Title (EN)</th>
+                        <th scope="col">Title (ES)</th>
+                        <th scope="col">Title (FR)</th>
+                        <th scope="col">Technologies</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">File</th>
+                        <th scope="col">Published</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
 
-        <tbody>
-            @foreach (MediaDto item in media)
-            {
-                <tr @key="item.Id">
-                    <td>@item.Id</td>
+                <tbody>
+                    @foreach (MediaDto item in media)
+                    {
+                        <tr @key="item.Id"
+                            class="media-row"
+                            @onclick="() => OpenDetails(item.Id)">
+                            <td>
+                                <a href="@DetailsUrl(item.Id)"
+                                   class="text-reset text-decoration-none"
+                                   aria-label="@($"Open {item.Title.En}")">
+                                    @item.Id
+                                </a>
+                            </td>
+                            <td>@item.Title.En</td>
+                            <td>@item.Title.Es</td>
+                            <td>@item.Title.Fr</td>
 
-                    <td>
-                        @string.Join(
-                            ", ",
-                            item.Technologies.Select(t => t.Type))
-                    </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @foreach (var technology in item.Technologies)
+                                    {
+                                        <Badge BadgeType="BadgeType.Light">@technology.Type</Badge>
+                                    }
+                                </div>
+                            </td>
 
-                    <td><Badge BadgeType="BadgeType.Light">@item.MediaType</Badge></td>
-                    <td>@item.Title.En</td>
-                    <td>@item.Title.Es</td>
-                    <td>@item.Title.Fr</td>
+                            <td>@item.MediaType</td>
 
-                    <td>
-                        <a href="@MediaReader.GetFileUrl(item)"
-                           target="_blank"
-                           rel="noopener noreferrer">
-                            @item.FileName
-                        </a>
-                    </td>
+                            <td>
+                                <a href="@MediaReader.GetFileUrl(item)"
+                                   @onclick:stopPropagation="true"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+                                    @item.FileName
+                                </a>
+                            </td>
 
-                    <td>
-                        @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
-                    </td>
+                            <td class="text-nowrap">@item.PublishedAt.ToString("yyyy-MM-dd HH:mm")</td>
 
-                    <td class="text-nowrap">
-                        <Button Type="ButtonType.Link"
-                                LinkTo="@($"media/{item.Id}/edit")"
-                                Size="ButtonSize.Small"
-                                aria-label="@($"Edit {item.Title.En}")">
-                            Edit
-                        </Button>
-
-                        <Button Type="ButtonType.Link"
-                                LinkTo="@($"media/{item.Id}/delete")"
-                                Size="ButtonSize.Small"
-                                BackgroundColor="TablerColor.Danger"
-                                aria-label="@($"Delete {item.Title.En}")">
-                            Delete
-                        </Button>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-    </div>
+                            <td class="text-end" @onclick:stopPropagation="true">
+                                <Button Type="ButtonType.Link"
+                                        LinkTo="@($"media/{item.Id}/delete")"
+                                        Size="ButtonSize.Small"
+                                        class="text-danger"
+                                        aria-label="@($"Delete {item.Title.En}")">
+                                    Delete
+                                </Button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </Card>
 }
 
 @code {
-    private List<MediaDto>? media;
-    private string? errorMessage;
+    private readonly PageLoader<List<MediaDto>> pageLoader = new();
 
-    protected override async Task OnInitializedAsync()
+    private List<MediaDto>? media => pageLoader.Data;
+
+    protected override Task OnInitializedAsync()
     {
-        try
-        {
-            media = await MediaReader.GetManyAsync();
-        }
-        catch (Exception ex) when (
-            ex is HttpRequestException or
-            System.Text.Json.JsonException or
-            OperationCanceledException)
-        {
-            errorMessage = ex.Message;
-        }
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        await pageLoader.LoadAsync(
+            _ => MediaReader.GetManyAsync(),
+            "The media could not be loaded. Please try again.");
+    }
+
+    private static string DetailsUrl(int id) => $"media/{id}/edit";
+
+    private void OpenDetails(int id)
+    {
+        Navigation.NavigateTo(DetailsUrl(id));
+    }
+
+    public void Dispose()
+    {
+        pageLoader.Dispose();
     }
 }
