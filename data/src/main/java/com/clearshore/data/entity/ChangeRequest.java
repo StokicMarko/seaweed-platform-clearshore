@@ -58,17 +58,18 @@ public class ChangeRequest {
     protected ChangeRequest() {
     }
 
-    // creates a new request, request always starts PENDING and can never start with a wrong status.
+    // creates a new request, .net chooses status, java stores .
 
     public ChangeRequest(ChangeTarget targetType, ChangeType type,
-                         Integer targetId, String payload, int requestedBy) {
+                         Integer targetId, String payload, int requestedBy,
+                         ChangeStatus status) {
         this.targetType = targetType;
         this.type = type;
         this.targetId = targetId;
         this.payload = payload;
         this.requestedBy = requestedBy;
-        this.status = ChangeStatus.PENDING;
-        this.createdAt = Instant.now();
+        this.status = status;
+        this.createdAt = Instant.now(); //when data server made req
     }
 
 
@@ -110,6 +111,14 @@ public class ChangeRequest {
     }
 
     public void updateStatus(ChangeStatus status) {
+        this.status = status;
+    }
+
+    // Staff resubmit a request: it replaces the proposed data (payload) and the status together.
+    // Same request, not a new one (id, target, type, requester and createdAt not changed)
+    // Encapsulation - fields are private & no setters, so other classes change them through methods (like this one).
+    public void update(String payload, ChangeStatus status) {
+        this.payload = payload;
         this.status = status;
     }
 }

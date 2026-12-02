@@ -17,10 +17,8 @@ public class MediaSubmissionService(
         // If any rule is broken, nothing is saved.
         ValidationCollector validation = new();
         MediaType? mediaType = fileValidator.Check(command.FileName, command.Length, validation);
-        LocalizedTextValidator.Required("Title", command.Title, validation);
-        LocalizedTextValidator.OptionalAllOrNone("Description", command.Description, validation);
-        await MediaSubmissionRules.CheckTechnologiesAsync(technologyRepository, command.TechnologyTypes, validation);
-
+        await MediaSubmissionRules.CheckFieldsAsync(
+            technologyRepository, command.Title, command.Description, command.TechnologyTypes, validation);
         validation.ThrowIfAny();
 
         // Save the file; the data server chooses a unique stored name.
@@ -35,9 +33,7 @@ public class MediaSubmissionService(
             Description = MediaSubmissionRules.NullIfEmpty(command.Description),
             StoredFileName = storedFileName,
             OriginalFileName = command.FileName,
-            ContentType = string.IsNullOrWhiteSpace(command.ContentType)
-                ? "application/octet-stream"
-                : command.ContentType
+            ContentType = MediaSubmissionRules.ContentTypeOrDefault(command.ContentType)
         };
 
         return await submitter.SubmitAsync(ChangeTarget.Media, ChangeType.Create, null, submission, [storedFileName]);

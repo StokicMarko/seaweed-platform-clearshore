@@ -1,9 +1,10 @@
-<div class="field">
-    <label for="@Id">@Label</label>
+<div class="mb-3">
+    <label for="@Id" class="form-label @(Required ? "required" : "")">@Label</label>
 
     @if (Multiline)
     {
         <textarea id="@Id"
+                  class="form-control @(HasError ? "is-invalid" : "")"
                   rows="5"
                   value="@Value"
                   @oninput="OnInput"
@@ -14,6 +15,7 @@
     else
     {
         <input id="@Id"
+               class="form-control @(HasError ? "is-invalid" : "")"
                value="@Value"
                @oninput="OnInput"
                required="@Required"

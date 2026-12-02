@@ -1,27 +1,22 @@
-// Each file input owns its temporary preview URL.
+// Each file input owns its temporary preview URLs.
 const previews = new Map();
 
-export function createPreview(input) {
+export function createPreviews(input) {
     releasePreview(input);
 
-    const file = input.files[0];
+    const urls = Array.from(input.files).map(file =>
+        URL.createObjectURL(file));
 
-    if (!file) {
-        return "";
-    }
+    previews.set(input, urls);
 
-    const url = URL.createObjectURL(file);
-
-    previews.set(input, url);
-
-    return url;
+    return urls;
 }
 
 export function releasePreview(input) {
-    const url = previews.get(input);
+    const urls = previews.get(input);
 
-    if (url) {
-        URL.revokeObjectURL(url);
+    if (urls) {
+        urls.forEach(url => URL.revokeObjectURL(url));
         previews.delete(input);
     }
 }

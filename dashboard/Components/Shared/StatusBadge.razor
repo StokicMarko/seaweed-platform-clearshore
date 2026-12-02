@@ -1,6 +1,14 @@
-<span class="status-badge @Status.ToLowerInvariant()">@Status</span>
+<Badge BackgroundColor="Color">@Status</Badge>
 
 @code {
     [Parameter, EditorRequired]
     public string Status { get; set; } = "";
+
+    private TablerColor Color => Status.ToLowerInvariant() switch
+    {
+        "pending" => TablerColor.Warning,
+        "approved" => TablerColor.Success,
+        "rejected" => TablerColor.Danger,
+        _ => TablerColor.Secondary
+    };
 }

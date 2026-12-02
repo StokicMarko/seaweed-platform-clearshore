@@ -1,0 +1,244 @@
+@using ApiContracts.Media
+@using Dashboard.Components.Pages
+@using Dashboard.Models
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="mb-3">
+    <label for="@Id" class="form-label">@Label</label>
+
+    <p class="form-hint" id="@($"{Id}-rules")">
+        @if (Rules.Count == 0)
+        {
+            <span>
+                The allowed file types are not available yet.
+            </span>
+        }
+
+        @foreach (var rule in Rules)
+        {
+            <span class="d-block">
+                @DisplayType(rule.MediaType):
+                @string.Join(", ", rule.AllowedExtensions)
+                · up to
+                @((rule.MaxBytes / 1048576d).ToString("0.##"))
+                MiB
+            </span>
+        }
+    </p>
+
+    <InputFile id="@Id"
+               class="form-control"
+               @ref="fileInput"
+               OnChange="OnFilesSelected"
+               multiple="@Multiple"
+               accept="@AcceptedExtensions"
+               disabled="@Busy"
+               aria-describedby="@($"{Id}-rules")" />
+
+    @foreach (var entry in entries)
+    {
+        <div class="mt-2" @key="entry">
+            <small class="form-hint d-block">
+                @entry.File.Name -
+                @entry.File.Size.ToString("N0") bytes
+            </small>
+
+            @if (entry.Rule is not null)
+            {
+                <small class="form-hint d-block">
+                    Media type: @DisplayType(entry.Rule.MediaType)
+                </small>
+            }
+
+            @if (!string.IsNullOrEmpty(entry.Error))
+            {
+                <InlineError Message="@entry.Error" />
+            }
+            else if (!string.IsNullOrEmpty(entry.PreviewUrl))
+            {
+                <MediaFilePreview Url="@entry.PreviewUrl"
+                                  ContentType="@entry.ContentType"
+                                  FileName="@entry.File.Name" />
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(selectionError))
+    {
+        <InlineError Message="@selectionError" />
+    }
+
+    @if (!HasEntryError && string.IsNullOrEmpty(selectionError))
+    {
+        <InlineError Message="@Error" />
+    }
+</div>
+
+@code {
+    private sealed class Entry
+    {
+        public required IBrowserFile File { get; init; }
+        public MediaUploadRuleDto? Rule { get; init; }
+        public string? Error { get; init; }
+        public string PreviewUrl { get; set; } = "";
+        public string ContentType { get; set; } = "";
+    }
+
+    [Parameter]
+    public string Id { get; set; } = "media-file";
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public IReadOnlyList<MediaUploadRuleDto> Rules { get; set; }
+        = Array.Empty<MediaUploadRuleDto>();
+
+    [Parameter]
+    public bool Multiple { get; set; }
+
+    [Parameter]
+    public int MaxFiles { get; set; } = 10;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<IBrowserFile>> FilesChanged { get; set; }
+
+    private InputFile? fileInput;
+    private IJSObjectReference? previewModule;
+    private List<Entry> entries = new();
+    private string? selectionError;
+
+    private bool HasEntryError =>
+        entries.Any(entry => !string.IsNullOrEmpty(entry.Error));
+
+    private string AcceptedExtensions =>
+        string.Join(
+            ",",
+            Rules.SelectMany(rule => rule.AllowedExtensions)
+                .Distinct());
+
+    private static string DisplayType(string type)
+    {
+        return type == "Model3D" ? "3D model" : type;
+    }
+
+    private async Task OnFilesSelected(InputFileChangeEventArgs args)
+    {
+        selectionError = null;
+
+        IReadOnlyList<IBrowserFile> files;
+
+        if (Multiple)
+        {
+            try
+            {
+                files = args.GetMultipleFiles(MaxFiles);
+            }
+            catch (InvalidOperationException)
+            {
+                files = Array.Empty<IBrowserFile>();
+                selectionError = $"Choose at most {MaxFiles} files.";
+            }
+        }
+        else
+        {
+            files = args.FileCount > 0
+                ? new[] { args.File }
+                : Array.Empty<IBrowserFile>();
+        }
+
+        entries = files
+            .Select(file => new Entry
+            {
+                File = file,
+                Rule = UploadFileCheck.FindRule(file.Name, Rules),
+                Error = UploadFileCheck.Check(file.Name, file.Size, Rules)
+            })
+            .ToList();
+
+        await FilesChanged.InvokeAsync(files);
+
+        await ShowPreviews();
+    }
+
+    private async Task ShowPreviews()
+    {
+        try
+        {
+            previewModule ??=
+                await JS.InvokeAsync<IJSObjectReference>(
+                    "import",
+                    "./Js/mediaPreview.js");
+
+            await previewModule.InvokeVoidAsync(
+                "releasePreview",
+                fileInput!.Element);
+
+            if (entries.Count == 0)
+            {
+                return;
+            }
+
+            string[] urls = await previewModule.InvokeAsync<string[]>(
+                "createPreviews",
+                fileInput.Element);
+
+            for (int i = 0; i < entries.Count && i < urls.Length; i++)
+            {
+                if (entries[i].Error is not null)
+                {
+                    continue;
+                }
+
+                entries[i].PreviewUrl = urls[i];
+                entries[i].ContentType =
+                    Path.GetExtension(entries[i].File.Name)
+                        .ToLowerInvariant() switch
+                    {
+                        ".jpg" or ".jpeg" => "image/jpeg",
+                        ".png" => "image/png",
+                        ".webp" => "image/webp",
+                        ".mp4" => "video/mp4",
+                        _ => "application/octet-stream"
+                    };
+            }
+        }
+        catch (JSException)
+        {
+            selectionError =
+                "The preview could not be shown. Choose the file again.";
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (previewModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (fileInput is not null)
+            {
+                await previewModule.InvokeVoidAsync(
+                    "releasePreview",
+                    fileInput.Element);
+            }
+
+            await previewModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}
