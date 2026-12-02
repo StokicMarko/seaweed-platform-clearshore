@@ -21,22 +21,22 @@ builder.Services.AddGrpcClient<ChangeRequestData.ChangeRequestDataClient>(option
 
 builder.Services.AddScoped<IMediaRepository, MediaGrpcRepository>();
 builder.Services.AddScoped<ITechnologyRepository, TechnologyGrpcRepository>();
-builder.Services.AddScoped<IFileRepository, FileGrpcRepository>();                      
-builder.Services.AddScoped<IChangeRequestRepository, ChangeRequestGrpcRepository>();   
+builder.Services.AddScoped<IFileRepository, FileGrpcRepository>();
+builder.Services.AddScoped<IChangeRequestRepository, ChangeRequestGrpcRepository>();
 // My requests (UC08): separate interface, implemented by the same repository class.
 builder.Services.AddScoped<IMyRequestsRepository, ChangeRequestGrpcRepository>();
 
-builder.Services.Configure<MediaUploadOptions>(builder.Configuration.GetSection(MediaUploadOptions.SectionName));  
-builder.Services.Configure<CurrentUserOptions>(builder.Configuration.GetSection(CurrentUserOptions.SectionName)); 
+builder.Services.Configure<MediaUploadOptions>(builder.Configuration.GetSection(MediaUploadOptions.SectionName));
+builder.Services.Configure<CurrentUserOptions>(builder.Configuration.GetSection(CurrentUserOptions.SectionName));
 
-builder.Services.AddScoped<IMediaFileValidator, MediaFileValidator>();                     
-builder.Services.AddScoped<ICurrentUser, ConfiguredCurrentUser>();      //CHANGE WITH LOGIN  
+builder.Services.AddScoped<IMediaFileValidator, MediaFileValidator>();
+builder.Services.AddScoped<ICurrentUser, ConfiguredCurrentUser>();      //CHANGE WITH LOGIN
 builder.Services.AddScoped<IMediaSubmissionService, MediaSubmissionService>();
 builder.Services.AddScoped<IChangeRequestSubmitter, ChangeRequestSubmitter>();
 builder.Services.AddScoped<IOpenRequestGuard, OpenRequestGuard>();
 builder.Services.AddScoped<IMediaChangeService, MediaChangeService>();
 
-// One line per target. 
+// One line per target.
 builder.Services.AddScoped<IChangeRequestApplier, MediaChangeRequestApplier>();
 // The registry receives every applier registered above and finds one by target type.
 builder.Services.AddScoped<IChangeRequestApplierRegistry, ChangeRequestApplierRegistry>();
