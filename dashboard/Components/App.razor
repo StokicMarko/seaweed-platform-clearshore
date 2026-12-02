@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
     <ResourcePreloader />
+    <link rel="stylesheet" href="https://unpkg.com/@@tabler/core@1.7.0/dist/css/tabler.min.css" />
+    <link rel="stylesheet" href="_content/TabBlazor/css/tabblazor.min.css" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Dashboard.styles.css"]" />
     <ImportMap />
@@ -15,6 +17,7 @@
 <body>
     <Routes @rendermode="InteractiveServer" />
     <ReconnectModal />
+    <script src="_content/TabBlazor/js/tabblazor.js"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 

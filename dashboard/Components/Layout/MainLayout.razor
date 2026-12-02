@@ -1,73 +1,49 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="dashboard-layout">
+<div class="page">
 
-    <aside class="dashboard-sidebar">
+    <Navbar Direction="NavbarDirection.Vertical" NavLinkMatch="NavLinkMatch.All">
+        <ChildContent>
+            <img src="images/DesmiSeaweedImage.jpg"
+                 alt="Seaweed by DESMI"
+                 class="img-fluid rounded mb-3" />
+            <h2 class="h3 mb-3 px-3">Admin dashboard</h2>
 
-        <img src="images/DesmiSeaweedImage.jpg"
-             alt="Seaweed by DESMI"
-             class="sidebar-logo" />
-        <h2>Admin dashboard</h2>
+            <NavbarMenu>
+                <NavbarMenuItem Href="" Text="Overview" />
 
-        <nav aria-label="Dashboard sections">
+                <li class="nav-item mt-3 text-secondary small">REVIEW</li>
+                <NavbarMenuItem Href="change-requests" Text="Review requests" />
 
-            <div class="sidebar-link">
-                <NavLink href="" Match="NavLinkMatch.All">
-                    Overview
-                </NavLink>
+                <li class="nav-item mt-3 text-secondary small">ADD</li>
+                @* Labels for pages that have not been implemented yet. *@
+                <li class="nav-item"><span class="nav-link disabled">Add news</span></li>
+                <NavbarMenuItem Href="media/add" Text="Add media" />
+
+                <li class="nav-item mt-3 text-secondary small">MANAGE</li>
+                <li class="nav-item"><span class="nav-link disabled">Manage news</span></li>
+                <NavbarMenuItem Href="media" Text="Manage media" />
+
+                <li class="nav-item mt-3 text-secondary small">COUNTRY &amp; TOTALS</li>
+                <li class="nav-item"><span class="nav-link disabled">Add country</span></li>
+                <li class="nav-item"><span class="nav-link disabled">Update map data</span></li>
+                <li class="nav-item"><span class="nav-link disabled">Adjust totals</span></li>
+                <li class="nav-item"><span class="nav-link disabled">My requests</span></li>
+            </NavbarMenu>
+        </ChildContent>
+
+        <Footer>
+            <p class="text-secondary small m-3">A clear path from draft to approval.</p>
+        </Footer>
+    </Navbar>
+
+    @* The current page appears here, beside the navigation. *@
+    <div class="page-wrapper">
+        <div class="page-body">
+            <div class="container-xl">
+                @Body
             </div>
-            
-            <p class="sidebar-group">REVIEW</p>
-
-            <div class="sidebar-link">
-                <NavLink href="change-requests"
-                         Match="NavLinkMatch.Prefix">
-                    Review requests
-                </NavLink>
-            </div>
-
-            <p class="sidebar-group">ADD</p>
-
-            @* Labels for pages that have not been implemented yet. *@
-            <span class="sidebar-unavailable">Add news</span>
-
-            <div class="sidebar-link">
-                <NavLink href="media/add"
-                         Match="NavLinkMatch.All">
-                    Add media
-                </NavLink>
-            </div>
-
-            <p class="sidebar-group">MANAGE</p>
-
-            <span class="sidebar-unavailable">Manage news</span>
-
-            <div class="sidebar-link">
-                <NavLink href="media"
-                         Match="NavLinkMatch.All">
-                    Manage media
-                </NavLink>
-            </div>
-
-            <p class="sidebar-group">COUNTRY &amp; TOTALS</p>
-
-            <span class="sidebar-unavailable">Add country</span>
-            <span class="sidebar-unavailable">Update map data</span>
-            <span class="sidebar-unavailable">Adjust totals</span>
-
-            <span class="sidebar-unavailable">My requests</span>
-
-        </nav>
-
-        <p class="sidebar-footer">
-            A clear path from draft to approval.
-        </p>
-
-    </aside>
-
-    @* The current page appears here, beside the sidebar. *@
-    <div class="dashboard-content">
-        @Body
+        </div>
     </div>
 
 </div>

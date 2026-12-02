@@ -7,9 +7,8 @@
         <span role="status">Request status unavailable</span>
 
         <div class="media-actions">
-            <span aria-disabled="true">Edit</span>
-            <span aria-hidden="true"> | </span>
-            <span aria-disabled="true">Delete</span>
+            <Button Disabled="true" Size="ButtonSize.Small">Edit</Button>
+            <Button Disabled="true" Size="ButtonSize.Small">Delete</Button>
         </div>
     </div>
 }
@@ -30,26 +29,28 @@ else
             </p>
 
             <div class="media-actions">
-                <span aria-disabled="true">Edit</span>
-                <span aria-hidden="true"> | </span>
-                <span aria-disabled="true">Delete</span>
+                <Button Disabled="true" Size="ButtonSize.Small">Edit</Button>
+                <Button Disabled="true" Size="ButtonSize.Small">Delete</Button>
             </div>
         </div>
     }
     else
     {
         <div class="media-actions">
-            <a href="@($"media/{MediaId}/edit")"
-               aria-label="@($"Edit {Title}")">
+            <Button Type="ButtonType.Link"
+                    LinkTo="@($"media/{MediaId}/edit")"
+                    Size="ButtonSize.Small"
+                    aria-label="@($"Edit {Title}")">
                 Edit
-            </a>
+            </Button>
 
-            <span aria-hidden="true"> | </span>
-
-            <a href="@($"media/{MediaId}/delete")"
-               aria-label="@($"Delete {Title}")">
+            <Button Type="ButtonType.Link"
+                    LinkTo="@($"media/{MediaId}/delete")"
+                    Size="ButtonSize.Small"
+                    BackgroundColor="TablerColor.Danger"
+                    aria-label="@($"Delete {Title}")">
                 Delete
-            </a>
+            </Button>
         </div>
     }
 }
