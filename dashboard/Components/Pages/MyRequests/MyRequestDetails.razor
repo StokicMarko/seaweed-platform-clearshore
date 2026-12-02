@@ -61,6 +61,17 @@ else if (request is not null)
             <p class="mb-0">A pending request is locked and cannot be edited until the Main Admin reviews it.</p>
         </StatusMessage>
     }
+    else if (CanEdit)
+    {
+        <StatusMessage Title="Returned for correction.">
+            <p>The Main Admin returned this request. Correct it and submit it again.</p>
+            <Button Type="ButtonType.Link"
+                    LinkTo="@($"my-requests/{request.Id}/edit")"
+                    BackgroundColor="TablerColor.Primary">
+                Edit and resubmit
+            </Button>
+        </StatusMessage>
+    }
 
     @if (IsMedia)
     {
@@ -94,6 +105,11 @@ else if (request is not null)
     private bool IsMedia =>
         request is not null &&
         string.Equals(request.TargetType, "Media", StringComparison.OrdinalIgnoreCase);
+
+    private bool CanEdit =>
+        IsMedia &&
+        string.Equals(request!.Status, "Returned", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(request.Type, "Delete", StringComparison.OrdinalIgnoreCase);
 
     protected override Task OnParametersSetAsync()
     {
