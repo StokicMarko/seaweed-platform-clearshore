@@ -14,11 +14,10 @@
 
 <PageTitle>Edit my request</PageTitle>
 
-<PageHeader>
-    <PagePretitle>MY REQUESTS</PagePretitle>
-    <PageMainTitle HtmlTag="h1">Edit and resubmit</PageMainTitle>
-    <a href="@DetailsUrl">Back to the request</a>
-</PageHeader>
+<PageHeading Pretitle="MY REQUESTS"
+             Title="Edit and resubmit"
+             BackUrl="@DetailsUrl"
+             BackLabel="Back to the request" />
 
 @if (loading)
 {
@@ -43,7 +42,7 @@ else if (data?.Payload is MediaPayloadDto payload)
 
     <Card>
         <CardHeader>
-            <CardTitle>Request #@data.Request.Id</CardTitle>
+            <CardTitle>Proposed media</CardTitle>
         </CardHeader>
         <CardBody>
             <p>
@@ -81,7 +80,7 @@ else if (data?.Payload is MediaPayloadDto payload)
 
             @if (savedRequest is not null)
             {
-                <StatusMessage Title="@($"Resubmitted for approval, request #{savedRequest.Id}")">
+                <StatusMessage Title="Resubmitted for approval">
                     <p>
                         Status: <StatusBadge Status="@savedRequest.Status" />
                         The Main Admin will review your corrected request.

@@ -3,22 +3,25 @@
 @using Dashboard.Services.Loading
 @using Dashboard.Services.MyRequests
 @inject IMyRequestsReader MyRequestsReader
+@inject NavigationManager Navigation
 @implements IDisposable
 
 <PageTitle>My requests</PageTitle>
 
-<PageHeader>
-    <PagePretitle>CONTENT OPERATIONS</PagePretitle>
-    <PageMainTitle HtmlTag="h1">My requests</PageMainTitle>
-</PageHeader>
+<PageHeading Pretitle="CONTENT OPERATIONS" Title="My requests">
+    <Actions>
+        <Button OnClick="LoadAsync"
+                Disabled="@pageLoader.IsLoading"
+                title="Refresh"
+                aria-label="Refresh my requests">
+            <Icon IconType="DashboardIcons.Refresh"
+                  CssClass="text-secondary m-0"
+                  Animation="@(pageLoader.IsLoading ? IconAnimation.Rotate : IconAnimation.None)" />
+        </Button>
+    </Actions>
+</PageHeading>
 
-<p>Your change requests that are waiting for review or were returned to you for correction.</p>
-
-<div class="mb-3">
-    <ActionButton OnClick="LoadAsync" Disabled="@pageLoader.IsLoading">
-        @(pageLoader.IsLoading ? "Loading..." : "Refresh")
-    </ActionButton>
-</div>
+<p>Your change requests that are waiting for review or were returned to you for correction. Select a row to see its details.</p>
 
 @if (pageLoader.IsLoading)
 {
@@ -40,7 +43,7 @@ else if (requests is not null)
 {
     <Card>
         <div class="table-responsive">
-            <table class="table table-vcenter card-table">
+            <table class="table table-vcenter table-hover card-table">
                 <thead>
                     <tr>
                         <th scope="col">Id</th>
@@ -49,26 +52,27 @@ else if (requests is not null)
                         <th scope="col">Item id</th>
                         <th scope="col">Submitted</th>
                         <th scope="col">Status</th>
-                        <th scope="col">Details</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     @foreach (ChangeRequestDto request in requests)
                     {
-                        <tr @key="request.Id">
-                            <td>@request.Id</td>
+                        <tr @key="request.Id"
+                            class="request-row"
+                            @onclick="() => OpenDetails(request.Id)">
+                            <td>
+                                <a href="@DetailsUrl(request.Id)"
+                                   class="text-reset text-decoration-none"
+                                   aria-label="@($"View request {request.Id}")">
+                                    @request.Id
+                                </a>
+                            </td>
                             <td>@request.TargetType</td>
                             <td>@request.Type</td>
                             <td>@(request.TargetId?.ToString() ?? "New")</td>
                             <td>@request.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
                             <td><StatusBadge Status="@request.Status" /></td>
-                            <td>
-                                <a href="@($"my-requests/{request.Id}")"
-                                   aria-label="@($"View request {request.Id}")">
-                                    Details
-                                </a>
-                            </td>
                         </tr>
                     }
                 </tbody>
@@ -96,6 +100,13 @@ else if (requests is not null)
                 .ThenByDescending(request => request.Id)
                 .ToList(),
             "Your requests could not be loaded. Please try again.");
+    }
+
+    private static string DetailsUrl(int id) => $"my-requests/{id}";
+
+    private void OpenDetails(int id)
+    {
+        Navigation.NavigateTo(DetailsUrl(id));
     }
 
     public void Dispose()

@@ -42,3 +42,13 @@ body {
     margin: 0;
     padding: 0;
 }
+.page-heading {
+    margin: 1.5rem 0;
+}
+
+.page-heading-title {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
