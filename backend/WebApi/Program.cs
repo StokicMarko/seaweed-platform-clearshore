@@ -39,7 +39,7 @@ builder.Services.AddScoped<IMediaChangeService, MediaChangeService>();
 
 // One line per target.
 builder.Services.AddScoped<IChangeRequestApplier, MediaChangeRequestApplier>();
-// News has its own registration file (appliers, service, repository).
+// News has its own registration file (appliers, service, repository, size limit filter).
 builder.Services.AddNews(dataServerAddress);
 // The registry receives every applier registered above and finds one by target type.
 builder.Services.AddScoped<IChangeRequestApplierRegistry, ChangeRequestApplierRegistry>();
@@ -50,11 +50,11 @@ builder.Services.AddScoped<IMyRequestsService, MyRequestsService>();
 // Edit and resubmit a returned media request (UC08).
 builder.Services.AddScoped<IMediaResubmitService, MediaResubmitService>();
 
-// The server must accept the biggest allowed request, or large uploads fail (before rules run).
-// A news request can carry several files, so the limit is the most files of the largest size.
+// The server must accept the biggest allowed request with one file, or large videos fail (before rules run).
+// The news upload endpoint raises its own limit for several files (NewsRequestSizeLimitFilter).
 MediaUploadOptions uploadOptions = builder.Configuration
     .GetSection(MediaUploadOptions.SectionName).Get<MediaUploadOptions>() ?? new MediaUploadOptions();
-long maxRequestBytes = uploadOptions.LargestRequestBytes;
+long maxRequestBytes = uploadOptions.SingleFileRequestBytes;
 
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = maxRequestBytes);
 builder.Services.Configure<FormOptions>(form => form.MultipartBodyLengthLimit = maxRequestBytes);

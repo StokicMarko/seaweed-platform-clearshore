@@ -2,6 +2,7 @@ using GrpcRepositories;
 using GrpcRepositories.Generated;
 using RepositoryContracts;
 using Services;
+using WebApi.Filters;
 
 namespace WebApi.Registration;
 
@@ -16,6 +17,9 @@ public static class NewsRegistration
 
         // The registry gets every applier registered, so the review service is not changed (open-closed).
         services.AddScoped<IChangeRequestApplier, NewsChangeRequestApplier>();
+
+        // Lets only the news upload endpoint accept a bigger request (used with [ServiceFilter]).
+        services.AddScoped<NewsRequestSizeLimitFilter>();
 
         return services;
     }

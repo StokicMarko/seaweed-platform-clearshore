@@ -18,7 +18,13 @@ public class MediaUploadOptionsTests
     };
 
     [Fact]
-    public void The_request_limit_fits_the_most_files_of_the_largest_size_and_the_text_fields()
+    public void The_server_limit_fits_one_file_of_the_largest_size_and_the_text_fields()
+    {
+        Assert.Equal(200 * OneMb + OneMb, Options(5).SingleFileRequestBytes);
+    }
+
+    [Fact]
+    public void The_news_limit_fits_the_most_files_of_the_largest_size_and_the_text_fields()
     {
         Assert.Equal(5 * 200 * OneMb + OneMb, Options(5).LargestRequestBytes);
     }
@@ -26,7 +32,7 @@ public class MediaUploadOptionsTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public void The_request_limit_always_fits_at_least_one_file(int maxFilesPerNews)
+    public void The_news_limit_always_fits_at_least_one_file(int maxFilesPerNews)
     {
         Assert.Equal(200 * OneMb + OneMb, Options(maxFilesPerNews).LargestRequestBytes);
     }

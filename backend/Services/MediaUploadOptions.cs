@@ -18,7 +18,10 @@ public class MediaUploadOptions
     /// The biggest limit of all media types. The server must accept at least this many bytes ;p
     public long LargestFileBytes => Rules.Values.Select(rule => rule.MaxBytes).DefaultIfEmpty(0).Max();
 
-    /// The biggest request the server must accept: the most files of the largest size, plus the text fields.
-    /// A media upload has one file, a news request can have several.
+    /// The biggest request with ONE file (a media upload). This is the limit for the whole server.
+    public long SingleFileRequestBytes => LargestFileBytes + FormOverheadBytes;
+
+    /// The biggest news request: the most files of the largest size, plus the text fields.
+    /// Only the news endpoint is allowed this much.
     public long LargestRequestBytes => LargestFileBytes * Math.Max(1, MaxFilesPerNews) + FormOverheadBytes;
 }
