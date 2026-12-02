@@ -15,4 +15,14 @@ public static class FileRepositoryExtensions
         {
         }
     }
+
+    // Deletes several files as cleanup. One failed delete does not stop the next one.
+    public static async Task TryDeleteAllAsync(
+        this IFileRepository fileRepository, IEnumerable<string> storedFileNames)
+    {
+        foreach (string storedFileName in storedFileNames)
+        {
+            await fileRepository.TryDeleteAsync(storedFileName);
+        }
+    }
 }

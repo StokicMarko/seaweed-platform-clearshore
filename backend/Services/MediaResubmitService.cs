@@ -7,7 +7,7 @@ namespace Services;
 // Business rules: Resubmitting a returned media request.
 // It does not run the open request check: the returned request itself is the item's open request, so it would block its own resubmit.
 public class MediaResubmitService(
-    IMyRequestsService myRequestsService,            
+    IMyRequestsService myRequestsService,
     IMyRequestsRepository myRequestsRepository,      // saves the update (gRPC)
     ITechnologyRepository technologyRepository,
     IFileRepository fileRepository,
@@ -16,14 +16,14 @@ public class MediaResubmitService(
     public async Task<ChangeRequest> ResubmitAsync(
         int id, UpdateMediaCommand command, CancellationToken cancellationToken)
     {
-        // Is it my request, and may it be edited? :P
+        // Is it my request, and may it be edited?
         ChangeRequest request = await myRequestsService.GetSingleAsync(id);
         RequireReturnedMedia(request);
 
         // The data proposed last time. (if the file is kept)
-        MediaSubmission previous = MediaChangeRequestApplier.ReadPayload(request);
+        MediaSubmission previous = ChangeRequestPayload.Read<MediaSubmission>(request);
 
-        //  Check inputs before anything is stored.
+        // Check inputs before anything is stored.
         ValidationCollector validation = new();
 
         MediaType? newMediaType = null;
@@ -48,7 +48,7 @@ public class MediaResubmitService(
         MediaSubmission updated = new()
         {
             TechnologyTypes = command.TechnologyTypes.Distinct().ToList(),
-            Title = command.Title!, 
+            Title = command.Title!,
             Description = MediaSubmissionRules.NullIfEmpty(command.Description),
             MediaType = newFile is null ? previous.MediaType : newMediaType,
             StoredFileName = newFile ?? previous.StoredFileName,
@@ -76,7 +76,7 @@ public class MediaResubmitService(
             throw; // the original error continues to the caller
         }
 
-        //  AFTERrr update is saved: delete the file that was replaced.
+        // AFTER the update is saved: delete the file that was replaced.
         if (newFile is not null && previous.StoredFileName is not null)
         {
             await fileRepository.TryDeleteAsync(previous.StoredFileName);
