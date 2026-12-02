@@ -74,13 +74,15 @@ else
                     </td>
 
                     <td class="text-nowrap">
-                        <Button LinkTo="@($"media/{item.Id}/edit")"
+                        <Button Type="ButtonType.Link"
+                                LinkTo="@($"media/{item.Id}/edit")"
                                 Size="ButtonSize.Small"
                                 aria-label="@($"Edit {item.Title.En}")">
                             Edit
                         </Button>
 
-                        <Button LinkTo="@($"media/{item.Id}/delete")"
+                        <Button Type="ButtonType.Link"
+                                LinkTo="@($"media/{item.Id}/delete")"
                                 Size="ButtonSize.Small"
                                 BackgroundColor="TablerColor.Danger"
                                 aria-label="@($"Delete {item.Title.En}")">

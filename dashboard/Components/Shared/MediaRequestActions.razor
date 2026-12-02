@@ -37,13 +37,15 @@ else
     else
     {
         <div class="media-actions">
-            <Button LinkTo="@($"media/{MediaId}/edit")"
+            <Button Type="ButtonType.Link"
+                    LinkTo="@($"media/{MediaId}/edit")"
                     Size="ButtonSize.Small"
                     aria-label="@($"Edit {Title}")">
                 Edit
             </Button>
 
-            <Button LinkTo="@($"media/{MediaId}/delete")"
+            <Button Type="ButtonType.Link"
+                    LinkTo="@($"media/{MediaId}/delete")"
                     Size="ButtonSize.Small"
                     BackgroundColor="TablerColor.Danger"
                     aria-label="@($"Delete {Title}")">
