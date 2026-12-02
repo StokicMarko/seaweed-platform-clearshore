@@ -77,7 +77,8 @@
             "Media",
             StringComparison.OrdinalIgnoreCase))
         {
-            <MediaRequestView Request="@request" />
+            <MediaRequestView Request="@request"
+                              FileUrl="ReviewService.GetFileUrl" />
         }
         else
         {

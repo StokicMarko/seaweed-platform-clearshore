@@ -1,0 +1,105 @@
+@page "/my-requests"
+@using ApiContracts.ChangeRequests
+@using Dashboard.Services.Loading
+@using Dashboard.Services.MyRequests
+@inject IMyRequestsReader MyRequestsReader
+@implements IDisposable
+
+<PageTitle>My requests</PageTitle>
+
+<PageHeader>
+    <PagePretitle>CONTENT OPERATIONS</PagePretitle>
+    <PageMainTitle HtmlTag="h1">My requests</PageMainTitle>
+</PageHeader>
+
+<p>Your change requests that are waiting for review or were returned to you for correction.</p>
+
+<div class="mb-3">
+    <ActionButton OnClick="LoadAsync" Disabled="@pageLoader.IsLoading">
+        @(pageLoader.IsLoading ? "Loading..." : "Refresh")
+    </ActionButton>
+</div>
+
+@if (pageLoader.IsLoading)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">Loading your requests...</Alert>
+}
+else if (pageLoader.ErrorMessage is not null)
+{
+    <StatusMessage IsError="true" Title="Your requests could not be loaded.">
+        <p class="mb-0">@pageLoader.ErrorMessage</p>
+    </StatusMessage>
+}
+else if (requests is not null && requests.Count == 0)
+{
+    <StatusMessage Title="You have no requests.">
+        <p class="mb-0">Requests you submit appear here until the Main Admin approves or declines them.</p>
+    </StatusMessage>
+}
+else if (requests is not null)
+{
+    <Card>
+        <div class="table-responsive">
+            <table class="table table-vcenter card-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Id</th>
+                        <th scope="col">Content</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Item id</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Details</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (ChangeRequestDto request in requests)
+                    {
+                        <tr @key="request.Id">
+                            <td>@request.Id</td>
+                            <td>@request.TargetType</td>
+                            <td>@request.Type</td>
+                            <td>@(request.TargetId?.ToString() ?? "New")</td>
+                            <td>@request.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td><StatusBadge Status="@request.Status" /></td>
+                            <td>
+                                <a href="@($"my-requests/{request.Id}")"
+                                   aria-label="@($"View request {request.Id}")">
+                                    Details
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </Card>
+}
+
+@code {
+    private readonly PageLoader<List<ChangeRequestDto>> pageLoader = new();
+
+    private List<ChangeRequestDto>? requests => pageLoader.Data;
+
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        await pageLoader.LoadAsync(
+            async cancellationToken =>
+                (await MyRequestsReader.GetManyAsync(cancellationToken))
+                .OrderByDescending(request => request.CreatedAt)
+                .ThenByDescending(request => request.Id)
+                .ToList(),
+            "Your requests could not be loaded. Please try again.");
+    }
+
+    public void Dispose()
+    {
+        pageLoader.Dispose();
+    }
+}
