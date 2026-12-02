@@ -1,6 +1,5 @@
 using Entities;
 using RepositoryContracts;
-using Services;
 
 namespace Services.Tests;
 
@@ -51,6 +50,9 @@ public class FakeMediaRepository : IMediaRepository
 public class FakeFileRepository : IFileRepository
 {
     public List<string> Saved { get; } = [];
+    public List<string> DeleteAttempts { get; } = [];
+    public List<string> Deleted { get; } = [];
+    public bool FailOnDelete { get; set; }
 
     public Task<string> SaveAsync(Stream content, string originalFileName, CancellationToken cancellationToken)
     {
@@ -59,7 +61,18 @@ public class FakeFileRepository : IFileRepository
         return Task.FromResult(stored);
     }
 
-    public Task DeleteAsync(string storedFileName) => Task.CompletedTask;
+    public Task DeleteAsync(string storedFileName)
+    {
+        DeleteAttempts.Add(storedFileName);
+        if (FailOnDelete)
+        {
+            throw new DataAccessException("The file server is down.", new Exception());
+        }
+
+        Deleted.Add(storedFileName);
+        return Task.CompletedTask;
+    }
+
     public Task CopyToAsync(string storedFileName, Stream destination, CancellationToken cancellationToken) => throw new NotImplementedException();
 }
 

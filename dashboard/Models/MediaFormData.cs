@@ -33,7 +33,12 @@ public class MediaFormData
         }
         else
         {
-            ValidateFile(fileName, fileSize, rules, errors);
+            string? fileError = UploadFileCheck.Check(fileName, fileSize, rules);
+
+            if (fileError is not null)
+            {
+                errors["file"] = fileError;
+            }
         }
 
         // At least one available technology must be selected.
@@ -71,60 +76,11 @@ public class MediaFormData
         return errors;
     }
 
-    private static void ValidateFile(
-        string fileName,
-        long fileSize,
-        IReadOnlyList<MediaUploadRuleDto> rules,
-        Dictionary<string, string> errors)
-    {
-        if (fileSize <= 0)
-        {
-            errors.TryAdd("file", "The selected file is empty.");
-        }
-
-        if (rules.Count == 0)
-        {
-            errors.TryAdd(
-                "file",
-                "The form is not ready yet. Use Try again above before submitting.");
-
-            return;
-        }
-
-        MediaUploadRuleDto? rule = FindRule(fileName, rules);
-
-        if (rule is null)
-        {
-            errors.TryAdd(
-                "file",
-                "This file type is not supported. Choose one of the file types listed above.");
-
-            return;
-        }
-
-        if (fileSize > rule.MaxBytes)
-        {
-            errors.TryAdd(
-                "file",
-                $"The selected file is too large. " +
-                $"The limit for {rule.MediaType} is " +
-                $"{rule.MaxBytes / 1048576d:0.##} MiB.");
-        }
-    }
-
     public static MediaUploadRuleDto? FindRule(
         string name,
         IReadOnlyList<MediaUploadRuleDto> rules)
     {
-        string extension = Path.GetExtension(name);
-
-        return rules.FirstOrDefault(rule =>
-            rule.MaxBytes > 0 &&
-            rule.AllowedExtensions.Any(allowed =>
-                string.Equals(
-                    allowed,
-                    extension,
-                    StringComparison.OrdinalIgnoreCase)));
+        return UploadFileCheck.FindRule(name, rules);
     }
 
     private static void Required(

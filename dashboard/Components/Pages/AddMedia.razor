@@ -15,19 +15,16 @@
 
 <PageTitle>Add media</PageTitle>
 
-<main class="add-media">
+<PageHeader>
+    <PagePretitle>CONTENT OPERATIONS</PagePretitle>
+    <PageMainTitle HtmlTag="h1">Add media</PageMainTitle>
+</PageHeader>
 
-    <header class="page-heading">
-        <div>
-            <p class="eyebrow">CONTENT OPERATIONS</p>
-            <h1>Add media</h1>
-        </div>
-
-    </header>
-
-    <section class="media-panel">
-
-        <h2>Media library entry</h2>
+<Card>
+    <CardHeader>
+        <CardTitle>Media library entry</CardTitle>
+    </CardHeader>
+    <CardBody>
 
         <p>
             Choose one file and at least one technology,
@@ -36,24 +33,21 @@
 
         @if (loading)
         {
-            <p role="status">
+            <p role="status" class="text-secondary">
                 Getting the form ready...
             </p>
         }
 
         @if (optionsErrors.Count > 0)
         {
-            <div class="options-error" role="alert">
-                @foreach (var error in optionsErrors)
-                {
-                    <p>@error</p>
-                }
-
+            <StatusMessage IsError="true"
+                           Title="The form options could not be loaded."
+                           Errors="@optionsErrors">
                 <ActionButton OnClick="LoadOptionsAsync"
                               Disabled="@(loading || uploading || savedRequest is not null)">
                     Try again
                 </ActionButton>
-            </div>
+            </StatusMessage>
         }
 
         @* Always render the form, including when API options fail. *@
@@ -69,8 +63,8 @@
                        Busy="@(uploading || savedRequest is not null)"
                        FileChanged="OnFileChanged" />
 
-            <footer class="form-actions">
-                <p>
+            <div class="mt-4">
+                <p class="text-secondary">
                     Submitting creates a pending change request.
                     Nothing is published until approval.
                 </p>
@@ -113,12 +107,11 @@
                             ? "Submitted for approval"
                             : "Submit change request")
                 </ActionButton>
-            </footer>
+            </div>
 
         </form>
-    </section>
-
-</main>
+    </CardBody>
+</Card>
 
 @code {
     private MediaFormData formData = new();

@@ -2,13 +2,13 @@
 
 @if (Requests is null || HasUnknownStatus)
 {
+    @* Unknown status must not be treated as permission to edit. *@
     <div>
         <span role="status">Request status unavailable</span>
 
         <div class="media-actions">
-            <span aria-disabled="true">Edit</span>
-            <span aria-hidden="true"> | </span>
-            <span aria-disabled="true">Delete</span>
+            <Button Disabled="true" Size="ButtonSize.Small">Edit</Button>
+            <Button Disabled="true" Size="ButtonSize.Small">Delete</Button>
         </div>
     </div>
 }
@@ -25,31 +25,32 @@ else
             }
 
             <p class="blocking-message">
-                This item has an open change request.
-                Edit and Delete are unavailable.
+                An open change request blocks Edit and Delete.
             </p>
 
             <div class="media-actions">
-                <span aria-disabled="true">Edit</span>
-                <span aria-hidden="true"> | </span>
-                <span aria-disabled="true">Delete</span>
+                <Button Disabled="true" Size="ButtonSize.Small">Edit</Button>
+                <Button Disabled="true" Size="ButtonSize.Small">Delete</Button>
             </div>
         </div>
     }
     else
     {
         <div class="media-actions">
-            <a href="@($"media/{MediaId}/edit")"
-               aria-label="@($"Edit {Title}")">
+            <Button Type="ButtonType.Link"
+                    LinkTo="@($"media/{MediaId}/edit")"
+                    Size="ButtonSize.Small"
+                    aria-label="@($"Edit {Title}")">
                 Edit
-            </a>
+            </Button>
 
-            <span aria-hidden="true"> | </span>
-
-            <a href="@($"media/{MediaId}/delete")"
-               aria-label="@($"Delete {Title}")">
+            <Button Type="ButtonType.Link"
+                    LinkTo="@($"media/{MediaId}/delete")"
+                    Size="ButtonSize.Small"
+                    BackgroundColor="TablerColor.Danger"
+                    aria-label="@($"Delete {Title}")">
                 Delete
-            </a>
+            </Button>
         </div>
     }
 }
@@ -61,7 +62,8 @@ else
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
 
-    // Null means the lookup has not completed successfully.
+    // Null means the request-status lookup has not succeeded.
+    // A non-null list must include both Pending and Returned requests.
     [Parameter]
     public IReadOnlyList<OpenMediaRequestDto>? Requests { get; set; }
 

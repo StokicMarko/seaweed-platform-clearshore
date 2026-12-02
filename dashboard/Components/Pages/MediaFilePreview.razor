@@ -4,11 +4,13 @@
     {
         <img src="@Url"
              alt="@FileName"
+             class="img-fluid"
              @key="Url" />
     }
     else if (ContentType.StartsWith("video/"))
     {
         <video src="@Url"
+               class="w-100"
                controls
                preload="metadata"
                @key="Url">

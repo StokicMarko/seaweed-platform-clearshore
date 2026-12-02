@@ -1,6 +1,6 @@
 @if (!string.IsNullOrEmpty(Message))
 {
-    <p class="inline-error" id="@Id" role="alert">@Message</p>
+    <div class="invalid-feedback d-block" id="@Id" role="alert">@Message</div>
 }
 
 @code {

@@ -26,17 +26,14 @@ public class MediaGrpcRepository(Generated.MediaData.MediaDataClient client) : I
             return MediaMapper.ToEntity(reply);
         });
 
-    public Task CopyFileToAsync(int id, Stream destination, CancellationToken cancellationToken) =>
-        GrpcCall.RunAsync(async () =>
-        {
-            using AsyncServerStreamingCall<Generated.FileChunk> call =
-                client.ReadFile(new Generated.MediaId { Id = id }, cancellationToken: cancellationToken);
-
-            await foreach (Generated.FileChunk chunk in call.ResponseStream.ReadAllAsync(cancellationToken))
+        public Task CopyFileToAsync(int id, Stream destination, CancellationToken cancellationToken) =>
+            GrpcCall.RunAsync(async () =>
             {
-                await destination.WriteAsync(chunk.Data.Memory, cancellationToken);
-            }
-        });
+                using AsyncServerStreamingCall<Generated.FileChunk> call =
+                    client.ReadFile(new Generated.MediaId { Id = id }, cancellationToken: cancellationToken);
+
+                await FileChunks.CopyToAsync(call, destination, cancellationToken);
+            });
 
     //Tier 2 asks data sever = new item row
     public Task<Media> CreateAsync(MediaSubmission submission) =>

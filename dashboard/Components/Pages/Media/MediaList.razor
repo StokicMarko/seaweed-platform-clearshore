@@ -8,63 +8,68 @@
 
 <PageTitle>Media</PageTitle>
 
-<h1>Media</h1>
+<PageHeader>
+    <PageMainTitle HtmlTag="h1">Media</PageMainTitle>
+</PageHeader>
 
-<button type="button"
-        @onclick="LoadAsync"
-        disabled="@loading">
-    @(loading ? "Loading..." : "Refresh")
-</button>
+<div class="mb-3">
+    <ActionButton OnClick="LoadAsync"
+                  Disabled="@loading">
+        @(loading ? "Loading..." : "Refresh")
+    </ActionButton>
+</div>
 
 @if (mediaLoader.ErrorMessage is not null)
 {
     <StatusMessage IsError="true"
                    Title="Could not load media.">
-        <p>@mediaLoader.ErrorMessage</p>
+        <p class="mb-0">@mediaLoader.ErrorMessage</p>
     </StatusMessage>
 
-    <button type="button"
-            @onclick="LoadAsync"
-            disabled="@loading">
+    <ActionButton OnClick="LoadAsync"
+                  Disabled="@loading">
         Try again
-    </button>
+    </ActionButton>
 }
 else if (media is null)
 {
-    <p role="status">Loading media...</p>
+    <Alert BackgroundColor="TablerColor.Info" role="status">Loading media...</Alert>
 }
 else
 {
     @if (requestLoader.IsLoading)
     {
-        <p role="status">Checking open change requests...</p>
+        <Alert BackgroundColor="TablerColor.Info" role="status">
+            Checking open change requests...
+        </Alert>
     }
 
     @if (requestLoader.ErrorMessage is not null)
     {
         <StatusMessage IsError="true"
                        Title="Could not check open change requests.">
-            <p>@requestLoader.ErrorMessage</p>
-            <p>
+            <p class="mb-0">@requestLoader.ErrorMessage</p>
+            <p class="mb-0">
                 Edit and Delete remain unavailable until
                 the request status can be checked.
             </p>
         </StatusMessage>
 
-        <button type="button"
-                @onclick="LoadAsync"
-                disabled="@loading">
+        <ActionButton OnClick="LoadAsync"
+                      Disabled="@loading">
             Try again
-        </button>
+        </ActionButton>
     }
 
     @if (media.Count == 0)
     {
-        <p>No media published yet.</p>
+        <Alert BackgroundColor="TablerColor.Info">No media published yet.</Alert>
     }
     else
     {
-        <table>
+        <Card>
+        <div class="table-responsive">
+        <table class="table table-vcenter card-table">
             <thead>
                 <tr>
                     <th scope="col">Id</th>
@@ -91,7 +96,7 @@ else
                                 item.Technologies.Select(t => t.Type))
                         </td>
 
-                        <td>@item.MediaType</td>
+                        <td><Badge BadgeType="BadgeType.Light">@item.MediaType</Badge></td>
                         <td>@item.Title.En</td>
                         <td>@item.Title.Es</td>
                         <td>@item.Title.Fr</td>
@@ -108,7 +113,7 @@ else
                             @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
                         </td>
 
-                        <td>
+                        <td class="text-nowrap">
                             <MediaRequestActions
                                 MediaId="@item.Id"
                                 Title="@item.Title.En"
@@ -118,6 +123,8 @@ else
                 }
             </tbody>
         </table>
+        </div>
+        </Card>
     }
 }
 

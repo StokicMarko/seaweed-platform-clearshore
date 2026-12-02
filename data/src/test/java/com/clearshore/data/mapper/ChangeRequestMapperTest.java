@@ -53,7 +53,7 @@ class ChangeRequestMapperTest {
     @Test
     void replyCarriesTheCreatedAtAndOmitsEmptyOptionals() {
         ChangeRequest request = new ChangeRequest(ChangeTarget.MEDIA, ChangeType.CREATE, null,
-                "{}", 7);
+                "{}", 7, ChangeStatus.PENDING);
 
         ChangeRequestProto.ChangeRequest proto = ChangeRequestMapper.toProto(request);
 
@@ -69,5 +69,24 @@ class ChangeRequestMapperTest {
         ChangeRequestProto.ChangeRequest proto = ChangeRequestProto.ChangeRequest.getDefaultInstance();
 
         assertThrows(IllegalArgumentException.class, () -> ChangeRequestMapper.toEntity(proto));
+    }
+
+    // Proves that Java stores the status it receives and does not choose its own (as before, so respecting 3 tier)
+    // RETURNED on purpose: if Java still forced PENDING, this test would fail.
+    @Test
+    void keepsTheStatusThatWasSent() {
+        // Arrange: a message like the one .NET sends.
+        ChangeRequestProto.ChangeRequest proto = ChangeRequestProto.ChangeRequest.newBuilder()
+                .setTargetType(ChangeRequestProto.ChangeTarget.CHANGE_TARGET_MEDIA)
+                .setType(ChangeRequestProto.ChangeType.CHANGE_TYPE_CREATE)
+                .setStatus(ChangeRequestProto.ChangeStatus.CHANGE_STATUS_RETURNED)
+                .setRequestedBy(7)
+                .build();
+
+        // Act
+        ChangeRequest request = ChangeRequestMapper.toEntity(proto);
+
+        // Assert
+        assertEquals(ChangeStatus.RETURNED, request.getStatus());
     }
 }

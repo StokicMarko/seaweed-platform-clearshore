@@ -32,7 +32,7 @@ class FileGrpcServiceTest {
     @BeforeEach
     void setUp() throws IOException {
         storage = new FileStorage(folder.toString());
-        service = new FileGrpcService(storage);
+        service = new FileGrpcService(storage, new FileChunkStreamer(storage));
     }
 
     @Test

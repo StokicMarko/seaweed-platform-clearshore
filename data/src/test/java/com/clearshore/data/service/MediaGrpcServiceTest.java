@@ -7,7 +7,6 @@ import com.clearshore.data.generated.CommonProto;
 import com.clearshore.data.generated.MediaProto;
 import com.clearshore.data.repository.MediaRepository;
 import com.clearshore.data.repository.TechnologyRepository;
-import com.clearshore.data.storage.FileStorage;
 import com.google.protobuf.Empty;
 import io.grpc.Status;
 import org.junit.jupiter.api.Test;
@@ -32,7 +31,7 @@ class MediaGrpcServiceTest {
 
   private final MediaRepository media = mock(MediaRepository.class);
   private final TechnologyRepository technologies = mock(TechnologyRepository.class);
-  private final FileStorage files = mock(FileStorage.class);
+  private final FileChunkStreamer files = mock(FileChunkStreamer.class);
   private final MediaGrpcService service = new MediaGrpcService(media, technologies, files);
 
   private static MediaItem item() {

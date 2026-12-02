@@ -3,7 +3,8 @@ using RepositoryContracts;
 
 namespace Services;
 
-/// Media rules shared by Add (UC03) and Edit (UC04).
+/// Media rules shared by Add (UC03), Edit (UC04) and Resubmit (UC08).
+///  Text and technology checks shared by Add, Edit and Resubmit. The file check stays in each service.
 public static class MediaSubmissionRules
 {
     /// At least one technology, and every type must exist.
@@ -24,7 +25,24 @@ public static class MediaSubmissionRules
             validation.Add($"Unknown technology '{type}'.");
         }
     }
+    
+    // Problems are collected, so the user gets all of them at once.
+    public static async Task CheckFieldsAsync(
+        ITechnologyRepository technologyRepository,
+        LocalizedText? title,
+        LocalizedText? description,
+        List<string> technologyTypes,
+        ValidationCollector validation)
+    {
+        LocalizedTextValidator.Required("Title", title, validation);
+        LocalizedTextValidator.OptionalAllOrNone("Description", description, validation);
+        await CheckTechnologiesAsync(technologyRepository, technologyTypes, validation);
+    }
 
+    // If the browser sends no file type, use the general type for any file.
+    public static string ContentTypeOrDefault(string? contentType) =>
+        string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType;
+    
     /// Three empty texts mean "no description".
     public static LocalizedText? NullIfEmpty(LocalizedText? description) =>
         description is null ||

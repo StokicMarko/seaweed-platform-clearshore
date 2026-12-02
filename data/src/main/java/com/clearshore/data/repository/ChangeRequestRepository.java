@@ -9,8 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-// Gives us save, findById, delete and so on for change requests, with no code (jpa repo includes it)
-// findFiltered is the one custom query: a filter that is null is not applied.
+// Repository:  reads and writes change requests in the database.
+// JpaRepository -> findById, existsById and deleteById | without writing
 public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Integer> {
 
   @Query("""
@@ -18,9 +18,11 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, In
            where (:targetType is null or c.targetType = :targetType)
              and (:targetId is null or c.targetId = :targetId)
              and (:status is null or c.status = :status)
+             and (:requestedBy is null or c.requestedBy = :requestedBy)
            order by c.createdAt desc
            """)
   List<ChangeRequest> findFiltered(@Param("targetType") ChangeTarget targetType,
-      @Param("targetId") Integer targetId,
-      @Param("status") ChangeStatus status);
+                                   @Param("targetId") Integer targetId,
+                                   @Param("status") ChangeStatus status,
+                                   @Param("requestedBy") Integer requestedBy);
 }

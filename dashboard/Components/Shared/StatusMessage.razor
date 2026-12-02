@@ -1,11 +1,10 @@
-<div class="status-message @(IsError ? "error" : "info")"
-     role="@(IsError ? "alert" : "status")">
-
-    <strong>@Title</strong>
+<Alert BackgroundColor="@(IsError ? TablerColor.Danger : TablerColor.Info)"
+       Title="@Title"
+       role="@(IsError ? "alert" : "status")">
 
     @if (Errors.Count > 0)
     {
-        <ul>
+        <ul class="mb-0">
             @foreach (string error in Errors)
             {
                 <li>@error</li>
@@ -14,7 +13,7 @@
     }
 
     @ChildContent
-</div>
+</Alert>
 
 @code {
     [Parameter, EditorRequired]
