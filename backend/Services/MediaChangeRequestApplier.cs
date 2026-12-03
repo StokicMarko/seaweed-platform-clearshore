@@ -1,10 +1,9 @@
-﻿using System.Text.Json;
-using Entities;
+﻿using Entities;
 using RepositoryContracts;
 
 namespace Services;
 
-/// Applies approved MEDIA change requests (create, update, delete). The ONLYY class that knows the media payload. ( I swear this responsability separation is killing me.
+/// Applies approved MEDIA change requests (create, update, delete). The ONLY class that knows the media payload.
 /// SOLID: S = media only. D = gets its repositories through the constructor (DI), so tests can use fakes.
 public class MediaChangeRequestApplier(
     IMediaRepository mediaRepository,
@@ -12,8 +11,8 @@ public class MediaChangeRequestApplier(
 {
     public ChangeTarget TargetType => ChangeTarget.Media;
 
-    //Cancelletaion token = stop button for request
-    //Repos take no cancellation token (yet at least), stays so the interface is tha same foe every applier .
+    // Cancellation token = stop button for the request.
+    // Repos take no cancellation token (yet at least), it stays so the interface is the same for every applier.
     public async Task ApplyAsync(ChangeRequest request, CancellationToken cancellationToken)
     {
         switch (request.Type)
@@ -41,47 +40,35 @@ public class MediaChangeRequestApplier(
             return;
         }
 
-        MediaSubmission submission;
-        try
-        {
-            submission = ReadPayload(request);
-        }
-        catch (ValidationFailedException)
-        {
-            // A broken payload must not stop the admin from declining. Nothing is known about a file, decline continues. 
-            return;
-        }
+        // A broken payload must not stop the admin from declining. Nothing is known about a file, decline continues.
+        MediaSubmission? submission = ChangeRequestPayload.TryRead<MediaSubmission>(request);
 
         // Not set = the update kept the current file, which must NOT be deleted.
-        if (submission.StoredFileName is not null)
+        if (submission?.StoredFileName is not null)
         {
-            await TryDeleteFileAsync(submission.StoredFileName);
+            await fileRepository.TryDeleteAsync(submission.StoredFileName);
         }
     }
-    
-    public async Task<bool> IsAlreadyAppliedAsync(ChangeRequest request, CancellationToken cancellationToken) // data shows change has happended?
+
+    public async Task<bool> IsAlreadyAppliedAsync(ChangeRequest request, CancellationToken cancellationToken) // data shows the change has happened?
     {
-        // Delete: applied when the item is gone. 
+        // Delete: applied when the item is gone.
         if (request.Type == ChangeType.Delete)
-        {                               //id? if so deleted id and if no id = false 
-            return request.TargetId is int deletedId && await FindMediaAsync(deletedId) is null; //id exixsts and name given 
+        {
+            return request.TargetId is int deletedId && await FindMediaAsync(deletedId) is null;
         }
 
-        MediaSubmission submission;
-        try
+        // A broken payload must not stop the admin from declining.
+        MediaSubmission? submission = ChangeRequestPayload.TryRead<MediaSubmission>(request);
+        if (submission is null)
         {
-            submission = ReadPayload(request);
-        }
-        catch (ValidationFailedException)
-        {
-            // A broken payload must not stop the admin from declining.
             return false;
         }
 
         // New file: applied when a published item uses it.
         if (submission.StoredFileName is not null)
         {
-            List<Media> published = await mediaRepository.GetManyAsync(null); //no technology filter = *
+            List<Media> published = await mediaRepository.GetManyAsync(null); // no technology filter = all
             return published.Any(media => media.StoredFileName == submission.StoredFileName);
         }
 
@@ -104,14 +91,10 @@ public class MediaChangeRequestApplier(
             return [];
         }
 
-        MediaSubmission submission;
-        try
+        // A broken payload has no known file. The preview shows nothing instead of failing.
+        MediaSubmission? submission = ChangeRequestPayload.TryRead<MediaSubmission>(request);
+        if (submission is null)
         {
-            submission = ReadPayload(request);
-        }
-        catch (ValidationFailedException)
-        {
-            // A broken payload has no known file. The preview shows nothing instead of failing.
             return [];
         }
 
@@ -128,7 +111,7 @@ public class MediaChangeRequestApplier(
 
     private async Task ApplyCreateAsync(ChangeRequest request)
     {
-        MediaSubmission submission = ReadPayload(request);
+        MediaSubmission submission = ChangeRequestPayload.Read<MediaSubmission>(request);
 
         // A new media item needs its file: all four file fields must be there.
         ValidationCollector validation = new();
@@ -142,7 +125,7 @@ public class MediaChangeRequestApplier(
     private async Task ApplyUpdateAsync(ChangeRequest request)
     {
         int id = RequireTargetId(request);
-        MediaSubmission submission = ReadPayload(request);
+        MediaSubmission submission = ChangeRequestPayload.Read<MediaSubmission>(request);
 
         ValidationCollector validation = new();
         CheckFileFieldsAllOrNone(submission, validation);
@@ -156,7 +139,7 @@ public class MediaChangeRequestApplier(
         // Only a new file name means the old file is now unused. On a repeat the names already match.
         if (submission.StoredFileName is not null && submission.StoredFileName != current.StoredFileName)
         {
-            await TryDeleteFileAsync(current.StoredFileName);
+            await fileRepository.TryDeleteAsync(current.StoredFileName);
         }
     }
 
@@ -177,7 +160,7 @@ public class MediaChangeRequestApplier(
         }
 
         // Row first, file second: the worst case is an unused file, never a row without its file.
-        await TryDeleteFileAsync(current.StoredFileName);
+        await fileRepository.TryDeleteAsync(current.StoredFileName);
     }
 
     // Null when the item does not exist.
@@ -190,25 +173,6 @@ public class MediaChangeRequestApplier(
         catch (NotFoundException)
         {
             return null;
-        }
-    }
-    
-    // Reads the JSON with the same settings the submitter wrote it with.
-    internal static MediaSubmission ReadPayload(ChangeRequest request) //other classes in services can use it (
-    {
-        if (string.IsNullOrWhiteSpace(request.PayloadJson))
-        {
-            throw new ValidationFailedException(["The change request has no payload."]);
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<MediaSubmission>(request.PayloadJson, ChangeRequestJson.Options)
-                   ?? throw new ValidationFailedException(["The change request payload is empty."]);
-        }
-        catch (JsonException)
-        {
-            throw new ValidationFailedException(["The change request payload is not valid."]);
         }
     }
 
@@ -252,19 +216,6 @@ public class MediaChangeRequestApplier(
         if (filled != 0 && filled != 4)
         {
             validation.Add("The file information must be complete, or left empty to keep the current file.");
-        }
-    }
-
-    // The change is already done, so a failed file cleanup must not fail the approval.
-    // A file that is already gone is the goal, so that counts as done too.
-    private async Task TryDeleteFileAsync(string storedFileName)
-    {
-        try
-        {
-            await fileRepository.DeleteAsync(storedFileName);
-        }
-        catch (Exception e) when (e is DataAccessException or NotFoundException)
-        {
         }
     }
 

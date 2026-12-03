@@ -1,15 +1,15 @@
-@using ApiContracts.ChangeRequests
+@using ApiContracts.Media
 
-@if (Requests is null)
+@if (Requests is null || HasUnknownStatus)
 {
     @* Unknown status must not be treated as permission to edit. *@
     <div>
         <span role="status">Request status unavailable</span>
 
-        <div class="media-actions">
-            <Button Disabled="true" Size="ButtonSize.Small">Edit</Button>
-            <Button Disabled="true" Size="ButtonSize.Small">Delete</Button>
-        </div>
+        <TableActions>
+            <EditButton Label="@Title" Disabled="true" />
+            <DeleteButton Label="@Title" Disabled="true" />
+        </TableActions>
     </div>
 }
 else
@@ -28,30 +28,18 @@ else
                 An open change request blocks Edit and Delete.
             </p>
 
-            <div class="media-actions">
-                <Button Disabled="true" Size="ButtonSize.Small">Edit</Button>
-                <Button Disabled="true" Size="ButtonSize.Small">Delete</Button>
-            </div>
+            <TableActions>
+                <EditButton Label="@Title" Disabled="true" />
+                <DeleteButton Label="@Title" Disabled="true" />
+            </TableActions>
         </div>
     }
     else
     {
-        <div class="media-actions">
-            <Button Type="ButtonType.Link"
-                    LinkTo="@($"media/{MediaId}/edit")"
-                    Size="ButtonSize.Small"
-                    aria-label="@($"Edit {Title}")">
-                Edit
-            </Button>
-
-            <Button Type="ButtonType.Link"
-                    LinkTo="@($"media/{MediaId}/delete")"
-                    Size="ButtonSize.Small"
-                    BackgroundColor="TablerColor.Danger"
-                    aria-label="@($"Delete {Title}")">
-                Delete
-            </Button>
-        </div>
+        <TableActions>
+            <EditButton Href="@($"media/{MediaId}/edit")" Label="@Title" />
+            <DeleteButton Href="@($"media/{MediaId}/delete")" Label="@Title" />
+        </TableActions>
     }
 }
 
@@ -65,17 +53,18 @@ else
     // Null means the request-status lookup has not succeeded.
     // A non-null list must include both Pending and Returned requests.
     [Parameter]
-    public IReadOnlyList<ChangeRequestDto>? Requests { get; set; }
+    public IReadOnlyList<OpenMediaRequestDto>? Requests { get; set; }
+
+    private bool HasUnknownStatus =>
+        Requests is not null &&
+        Requests.Any(request =>
+            request.MediaId == MediaId &&
+            NormalizeOpenStatus(request.Status) is null);
 
     private List<string> GetOpenStatuses()
     {
         return Requests!
-            .Where(request =>
-                request.TargetId == MediaId &&
-                string.Equals(
-                    request.TargetType,
-                    "Media",
-                    StringComparison.OrdinalIgnoreCase))
+            .Where(request => request.MediaId == MediaId)
             .Select(request => NormalizeOpenStatus(request.Status))
             .Where(status => status is not null)
             .Select(status => status!)
@@ -84,7 +73,7 @@ else
             .ToList();
     }
 
-    private static string? NormalizeOpenStatus(string status)
+    private static string? NormalizeOpenStatus(string? status)
     {
         if (string.Equals(
                 status,

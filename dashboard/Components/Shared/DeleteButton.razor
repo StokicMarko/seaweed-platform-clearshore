@@ -1,0 +1,21 @@
+<TableAction Text="Delete"
+             Href="@Href"
+             Color="TablerColor.Danger"
+             Icon="DashboardIcons.Trash"
+             AriaLabel="@(Disabled ? $"Delete {Label} unavailable" : $"Delete {Label}")"
+             Disabled="@Disabled"
+             IconOnly="@IconOnly" />
+
+@code {
+    [Parameter]
+    public string Href { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public bool IconOnly { get; set; }
+}

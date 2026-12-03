@@ -3,7 +3,6 @@
 @using Dashboard.Services.Loading
 @using Dashboard.Services.MyRequests
 @inject IMyRequestsReader MyRequestsReader
-@inject NavigationManager Navigation
 @implements IDisposable
 
 <PageTitle>My requests</PageTitle>
@@ -21,7 +20,7 @@
     </Actions>
 </PageHeading>
 
-<p>Your change requests that are waiting for review or were returned to you for correction. Select a row to see its details.</p>
+<p>Your change requests that are waiting for review or were returned to you for correction. Open a request to see its details.</p>
 
 @if (pageLoader.IsLoading)
 {
@@ -43,7 +42,7 @@ else if (requests is not null)
 {
     <Card>
         <div class="table-responsive">
-            <table class="table table-vcenter table-hover card-table">
+            <table class="table table-vcenter card-table">
                 <thead>
                     <tr>
                         <th scope="col">Id</th>
@@ -52,27 +51,31 @@ else if (requests is not null)
                         <th scope="col">Item id</th>
                         <th scope="col">Submitted</th>
                         <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
 
                 <tbody>
                     @foreach (ChangeRequestDto request in requests)
                     {
-                        <tr @key="request.Id"
-                            class="request-row"
-                            @onclick="() => OpenDetails(request.Id)">
-                            <td>
-                                <a href="@DetailsUrl(request.Id)"
-                                   class="text-reset text-decoration-none"
-                                   aria-label="@($"View request {request.Id}")">
-                                    @request.Id
-                                </a>
-                            </td>
+                        <tr @key="request.Id">
+                            <td>@request.Id</td>
                             <td>@request.TargetType</td>
                             <td>@request.Type</td>
                             <td>@(request.TargetId?.ToString() ?? "New")</td>
                             <td>@request.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
                             <td><StatusBadge Status="@request.Status" /></td>
+                            <td class="text-end">
+                                <TableActions>
+                                    <DetailsButton Href="@($"my-requests/{request.Id}")"
+                                                   Label="@($"request {request.Id}")" />
+                                    @if (MyRequestRules.CanEdit(request))
+                                    {
+                                        <EditButton Href="@($"my-requests/{request.Id}/edit")"
+                                                    Label="@($"request {request.Id}")" />
+                                    }
+                                </TableActions>
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -100,13 +103,6 @@ else if (requests is not null)
                 .ThenByDescending(request => request.Id)
                 .ToList(),
             "Your requests could not be loaded. Please try again.");
-    }
-
-    private static string DetailsUrl(int id) => $"my-requests/{id}";
-
-    private void OpenDetails(int id)
-    {
-        Navigation.NavigateTo(DetailsUrl(id));
     }
 
     public void Dispose()
