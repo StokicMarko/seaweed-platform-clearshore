@@ -1,0 +1,76 @@
+@using Dashboard.Models
+
+<fieldset disabled="@Busy">
+
+    <div class="mb-4">
+        <FilePicker Id="news-files"
+                    Label="Pictures, videos or 3D models (optional)"
+                    Rules="Rules"
+                    Multiple="true"
+                    MaxFiles="MaxFiles"
+                    Busy="Busy"
+                    Error="@ErrorFor("files")"
+                    FilesChanged="FilesChanged" />
+
+        <p class="form-hint">
+            You can add up to @MaxFiles files, or none.
+        </p>
+    </div>
+
+    <div>
+        <LanguageSection Errors="FieldErrors" Legend="English" Code="en"
+                         DescriptionLabel="News text"
+                         DescriptionRequired="true"
+                         DescriptionKey="text"
+                         @bind-Title="Data.TitleEn"
+                         @bind-Description="Data.TextEn" />
+
+        <LanguageSection Errors="FieldErrors" Legend="Español" Code="es"
+                         DescriptionLabel="News text"
+                         DescriptionRequired="true"
+                         DescriptionKey="text"
+                         @bind-Title="Data.TitleEs"
+                         @bind-Description="Data.TextEs" />
+
+        <LanguageSection Errors="FieldErrors" Legend="Français" Code="fr"
+                         DescriptionLabel="News text"
+                         DescriptionRequired="true"
+                         DescriptionKey="text"
+                         @bind-Title="Data.TitleFr"
+                         @bind-Description="Data.TextFr" />
+    </div>
+
+    <p class="form-hint">
+        The title and the news text are required in English, Spanish and French.
+    </p>
+
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired]
+    public NewsFormData Data { get; set; } = new();
+
+    [Parameter]
+    public IReadOnlyList<MediaUploadRuleDto> Rules { get; set; }
+        = Array.Empty<MediaUploadRuleDto>();
+
+    [Parameter]
+    public int MaxFiles { get; set; } = 5;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public IReadOnlyDictionary<string, string> FieldErrors { get; set; }
+        = new Dictionary<string, string>();
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<IBrowserFile>> FilesChanged { get; set; }
+
+    private string? ErrorFor(string key)
+    {
+        return FieldErrors.TryGetValue(key, out string? message)
+            ? message
+            : null;
+    }
+}
