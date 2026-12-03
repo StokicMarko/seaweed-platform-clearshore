@@ -1,0 +1,44 @@
+<div class="page-heading d-flex align-items-center gap-3">
+    @if (BackUrl is not null)
+    {
+        <Button Type="ButtonType.Link"
+                LinkTo="@BackUrl"
+                title="@BackLabel"
+                aria-label="@BackLabel">
+            <Icon IconType="DashboardIcons.ArrowLeft"
+                  CssClass="text-secondary m-0" />
+        </Button>
+    }
+
+    <div>
+        @if (Pretitle is not null)
+        {
+            <div class="page-pretitle">@Pretitle</div>
+        }
+        <h1 class="page-heading-title">@Title</h1>
+    </div>
+
+    @if (Actions is not null)
+    {
+        <div class="ms-auto">
+            @Actions
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public string? Pretitle { get; set; }
+
+    [Parameter]
+    public string? BackUrl { get; set; }
+
+    [Parameter]
+    public string BackLabel { get; set; } = "Back";
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+}

@@ -1,0 +1,121 @@
+@page "/my-requests/{Id:int}"
+@using ApiContracts.ChangeRequests
+@using Dashboard.Components.Pages.ChangeRequests
+@using Dashboard.Services.Loading
+@using Dashboard.Services.MyRequests
+@inject IMyRequestsReader MyRequestsReader
+@implements IDisposable
+
+<PageTitle>My request</PageTitle>
+
+<PageHeading Pretitle="MY REQUESTS"
+             Title="Request details"
+             BackUrl="my-requests"
+             BackLabel="Back to My requests" />
+
+@if (pageLoader.IsLoading)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">Loading the request...</Alert>
+}
+else if (pageLoader.ErrorMessage is not null)
+{
+    <StatusMessage IsError="true" Title="The request could not be loaded.">
+        <p class="mb-0">@pageLoader.ErrorMessage</p>
+    </StatusMessage>
+
+    <ActionButton OnClick="LoadAsync">Try again</ActionButton>
+}
+else if (request is not null)
+{
+    @if (IsPending)
+    {
+        <StatusMessage Title="Waiting for review.">
+            <p class="mb-0">A pending request is locked and cannot be edited until the Main Admin reviews it.</p>
+        </StatusMessage>
+    }
+    else if (CanEdit)
+    {
+        <StatusMessage Title="Returned for correction.">
+            <p>The Main Admin returned this request. Correct it and submit it again.</p>
+            <Button Type="ButtonType.Link"
+                    LinkTo="@($"my-requests/{request.Id}/edit")"
+                    BackgroundColor="TablerColor.Primary">
+                Edit and resubmit
+            </Button>
+        </StatusMessage>
+    }
+
+    <Card class="mb-3">
+        <CardHeader>
+            <CardTitle>Request summary</CardTitle>
+        </CardHeader>
+        <CardBody>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Content</dt>
+                <dd class="col-sm-9">@request.TargetType</dd>
+
+                <dt class="col-sm-3">Type</dt>
+                <dd class="col-sm-9">@request.Type</dd>
+
+                <dt class="col-sm-3">Item id</dt>
+                <dd class="col-sm-9">@(request.TargetId?.ToString() ?? "New")</dd>
+
+                <dt class="col-sm-3">Submitted</dt>
+                <dd class="col-sm-9">@request.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+
+                <dt class="col-sm-3">Status</dt>
+                <dd class="col-sm-9"><StatusBadge Status="@request.Status" /></dd>
+            </dl>
+        </CardBody>
+    </Card>
+
+    @if (IsMedia)
+    {
+        <MediaRequestView Request="@request"
+                          FileUrl="MyRequestsReader.GetFileUrl" />
+    }
+    else
+    {
+        <StatusMessage Title="Details view unavailable.">
+            <p class="mb-0">A details view for @request.TargetType has not been added yet.</p>
+        </StatusMessage>
+    }
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private readonly PageLoader<ChangeRequestDetailDto> pageLoader = new();
+
+    private ChangeRequestDetailDto? request => pageLoader.Data;
+
+    private bool IsPending =>
+        request is not null &&
+        string.Equals(request.Status, "Pending", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsMedia =>
+        request is not null && MyRequestRules.IsMedia(request);
+
+    private bool CanEdit =>
+        request is not null && MyRequestRules.CanEdit(request);
+
+    protected override Task OnParametersSetAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        int requestedId = Id;
+
+        await pageLoader.LoadAsync(
+            cancellationToken => MyRequestsReader.GetSingleAsync(requestedId, cancellationToken),
+            "The request could not be loaded. Please try again.");
+    }
+
+    public void Dispose()
+    {
+        pageLoader.Dispose();
+    }
+}

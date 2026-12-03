@@ -19,11 +19,10 @@
 
 <PageTitle>Edit media</PageTitle>
 
-<PageHeader>
-    <PagePretitle>CONTENT OPERATIONS</PagePretitle>
-    <PageMainTitle HtmlTag="h1">Edit media</PageMainTitle>
-    <a href="media">Back to Manage media</a>
-</PageHeader>
+<PageHeading Pretitle="CONTENT OPERATIONS"
+             Title="Edit media"
+             BackUrl="media"
+             BackLabel="Back to Manage media" />
 
 @if (loading)
 {
@@ -106,7 +105,7 @@ else if (media is not null)
 
                     @if (savedRequest is not null)
                     {
-                        <StatusMessage Title="@($"Submitted for approval — request #{savedRequest.Id}")">
+                        <StatusMessage Title="Submitted for approval">
                             <p>
                                 Status: <StatusBadge Status="Pending" />
                                 The published media stays unchanged until
@@ -222,7 +221,7 @@ else if (media is not null)
         bool loaded = await pageLoader.LoadAsync(
             async cancellationToken =>
             {
-                // Refuse blocked items before loading or showing the form.
+                // Check availability before loading or showing the form.
                 await MediaChangeReader.EnsureCanChangeAsync(
                     requestedId,
                     cancellationToken);
@@ -370,7 +369,7 @@ else if (media is not null)
     {
         selectedFile = file;
 
-        // Match Add Media: clear the previous file error on selection.
+        // Clear the previous file error when another file is selected.
         ClearValidation();
         fieldErrors.Remove("file");
     }
