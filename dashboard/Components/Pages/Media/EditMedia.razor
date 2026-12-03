@@ -74,28 +74,6 @@ else if (media is not null)
                 </p>
             </section>
 
-            @if (errors.Count > 0)
-            {
-                <StatusMessage IsError="true"
-                               Title="Check the following fields:"
-                               Errors="@errors" />
-            }
-
-            @if (savedRequest is not null)
-            {
-                <StatusMessage Title="@($"Submitted for approval — request #{savedRequest.Id}")">
-                    <p>
-                        Status: <StatusBadge Status="Pending" />
-                        The published media stays unchanged until
-                        the Main Admin approves this request.
-                    </p>
-
-                    <p>
-                        <a href="media">Back to Manage media</a>
-                    </p>
-                </StatusMessage>
-            }
-
             @* Use our validator instead of native required-field popups. *@
             <form @onsubmit="SubmitAsync"
                   @onsubmit:preventDefault
@@ -119,6 +97,28 @@ else if (media is not null)
                 }
 
                 <div class="mt-4">
+                    @if (errors.Count > 0)
+                    {
+                        <StatusMessage IsError="true"
+                                       Title="The submission could not be completed:"
+                                       Errors="@errors" />
+                    }
+
+                    @if (savedRequest is not null)
+                    {
+                        <StatusMessage Title="@($"Submitted for approval — request #{savedRequest.Id}")">
+                            <p>
+                                Status: <StatusBadge Status="Pending" />
+                                The published media stays unchanged until
+                                the Main Admin approves this request.
+                            </p>
+
+                            <p>
+                                <a href="media">Back to Manage media</a>
+                            </p>
+                        </StatusMessage>
+                    }
+
                     <ActionButton Type="submit"
                                   Disabled="@FormUnavailable">
                         @(submitting
@@ -369,7 +369,10 @@ else if (media is not null)
     private void OnFileChanged(IBrowserFile? file)
     {
         selectedFile = file;
+
+        // Match Add Media: clear the previous file error on selection.
         ClearValidation();
+        fieldErrors.Remove("file");
     }
 
     private void ClearValidation()
