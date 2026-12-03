@@ -15,28 +15,23 @@
 
 <PageTitle>Add media</PageTitle>
 
-<PageHeader>
-    <PagePretitle>CONTENT OPERATIONS</PagePretitle>
-    <PageMainTitle HtmlTag="h1">Add media</PageMainTitle>
-</PageHeader>
+<PageHeading Pretitle="CONTENT OPERATIONS" Title="Add media" />
+
+<p>
+    Choose one file and at least one technology, then enter all three language versions.
+    Submitting creates a change request; nothing is published until the Main Admin approves it.
+</p>
+
+@if (loading)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">Getting the form ready...</Alert>
+}
 
 <Card>
     <CardHeader>
         <CardTitle>Media library entry</CardTitle>
     </CardHeader>
     <CardBody>
-
-        <p>
-            Choose one file and at least one technology,
-            then enter all three language versions.
-        </p>
-
-        @if (loading)
-        {
-            <p role="status" class="text-secondary">
-                Getting the form ready...
-            </p>
-        }
 
         @if (optionsErrors.Count > 0)
         {
@@ -64,11 +59,6 @@
                        FileChanged="OnFileChanged" />
 
             <div class="mt-4">
-                <p class="text-secondary">
-                    Submitting creates a pending change request.
-                    Nothing is published until approval.
-                </p>
-
                 @if (uploading)
                 {
                     <p role="status" aria-live="polite">
@@ -86,7 +76,7 @@
 
                 @if (savedRequest is not null)
                 {
-                    <StatusMessage Title="@($"Submitted for approval — request #{savedRequest.Id}")">
+                    <StatusMessage Title="Submitted for approval">
                         <p>
                             Status: <StatusBadge Status="Pending" />
                             This item will appear in the media list only after

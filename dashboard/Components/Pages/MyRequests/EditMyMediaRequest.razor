@@ -1,0 +1,329 @@
+@page "/my-requests/{Id:int}/edit"
+@using System.Text.Json
+@using ApiContracts.ChangeRequests
+@using ApiContracts.Technology
+@using Dashboard.Components.Pages
+@using Dashboard.Models
+@using Dashboard.Services.Loading
+@using Dashboard.Services.MyRequests
+@inject IMyRequestsReader MyRequestsReader
+@inject IMyMediaRequestWriter MyMediaRequestWriter
+@inject ITechnologyService TechnologyService
+@inject IUploadRulesService UploadRulesService
+@implements IDisposable
+
+<PageTitle>Edit my request</PageTitle>
+
+<PageHeading Pretitle="MY REQUESTS"
+             Title="Edit and resubmit"
+             BackUrl="@DetailsUrl"
+             BackLabel="Back to the request" />
+
+@if (loading)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">Loading the request and form options...</Alert>
+}
+else if (pageLoader.ErrorMessage is not null)
+{
+    <StatusMessage IsError="true" Title="The request could not be loaded.">
+        <p class="mb-0">@pageLoader.ErrorMessage</p>
+    </StatusMessage>
+
+    <ActionButton OnClick="LoadAsync">Try again</ActionButton>
+}
+else if (data is not null && data.Payload is null)
+{
+    <StatusMessage IsError="true" Title="This request cannot be edited.">
+        <p class="mb-0">Only a returned media request that adds or changes an item can be edited and resubmitted.</p>
+    </StatusMessage>
+}
+else if (data?.Payload is MediaPayloadDto payload)
+{
+
+    <Card>
+        <CardHeader>
+            <CardTitle>Proposed media</CardTitle>
+        </CardHeader>
+        <CardBody>
+            <p>
+                Correct the proposed media and submit it again.
+                A replacement file is optional.
+            </p>
+
+            <section class="mb-4" aria-labelledby="current-file-heading">
+                <h3 id="current-file-heading" class="h4">Current file</h3>
+
+                @if (payload.StoredFileName is string storedFileName)
+                {
+                    <MediaFilePreview Url="@MyRequestsReader.GetFileUrl(data.Request.Id, storedFileName)"
+                                      ContentType="@(payload.ContentType ?? "")"
+                                      FileName="@(payload.OriginalFileName ?? "")" />
+
+                    <p>@payload.OriginalFileName</p>
+                }
+                else
+                {
+                    <p>The file of the published item will be kept.</p>
+                }
+
+                <p class="text-secondary">
+                    Keep this file by leaving the replacement file selection empty.
+                </p>
+            </section>
+
+            @if (errors.Count > 0)
+            {
+                <StatusMessage IsError="true"
+                               Title="Check the following fields:"
+                               Errors="@errors" />
+            }
+
+            @if (savedRequest is not null)
+            {
+                <StatusMessage Title="Resubmitted for approval">
+                    <p>
+                        Status: <StatusBadge Status="@savedRequest.Status" />
+                        The Main Admin will review your corrected request.
+                    </p>
+                    <p class="mb-0"><a href="my-requests">Back to My requests</a></p>
+                </StatusMessage>
+            }
+
+            <form @onsubmit="SubmitAsync"
+                  @onsubmit:preventDefault
+                  @oninput="ClearErrors"
+                  @onchange="ClearErrors"
+                  novalidate>
+
+                <MediaForm @key="pageLoader.Version"
+                           Data="@formData"
+                           FieldErrors="@fieldErrors"
+                           Technologies="@data.Technologies"
+                           Rules="@data.Rules"
+                           Busy="@FormUnavailable"
+                           FileChanged="OnFileChanged" />
+
+                @if (selectedFile is not null)
+                {
+                    <p role="status">Replacement selected: @selectedFile.Name.</p>
+                }
+
+                <div class="mt-4">
+                    <ActionButton Type="submit" Disabled="@FormUnavailable">
+                        @(submitting ? "Submitting..." : "Resubmit for approval")
+                    </ActionButton>
+
+                    <a href="@DetailsUrl" class="ms-3">Cancel</a>
+                </div>
+            </form>
+        </CardBody>
+    </Card>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly PageLoader<EditRequestData> pageLoader = new();
+
+    private EditRequestData? data => pageLoader.Data;
+
+    private bool loading => pageLoader.IsLoading;
+
+    private MediaFormData formData = new();
+    private List<string> errors = new();
+    private Dictionary<string, string> fieldErrors = new();
+
+    private IBrowserFile? selectedFile;
+    private ChangeRequestDto? savedRequest;
+    private bool submitting;
+
+    private string DetailsUrl => $"my-requests/{Id}";
+
+    private bool FormUnavailable =>
+        loading ||
+        submitting ||
+        savedRequest is not null ||
+        data is null;
+
+    private sealed record EditRequestData(
+        ChangeRequestDetailDto Request,
+        MediaPayloadDto? Payload,
+        List<TechnologyDto> Technologies,
+        List<MediaUploadRuleDto> Rules);
+
+    protected override Task OnParametersSetAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        int requestedId = Id;
+
+        errors = new();
+        fieldErrors = new();
+        savedRequest = null;
+        selectedFile = null;
+        formData = new();
+
+        bool loaded = await pageLoader.LoadAsync(
+            async cancellationToken =>
+            {
+                ChangeRequestDetailDto request =
+                    await MyRequestsReader.GetSingleAsync(requestedId, cancellationToken);
+
+                List<TechnologyDto> technologies =
+                    (await TechnologyService.GetManyAsync(cancellationToken))
+                    .Where(item => !string.IsNullOrWhiteSpace(item.Type))
+                    .DistinctBy(item => item.Type)
+                    .ToList();
+
+                List<MediaUploadRuleDto> rules =
+                    (await UploadRulesService.GetUploadRulesAsync(cancellationToken))
+                    .Where(rule => rule.MaxBytes > 0 && rule.AllowedExtensions.Count > 0)
+                    .ToList();
+
+                if (technologies.Count == 0 || rules.Count == 0)
+                {
+                    throw new InvalidOperationException("The form options are unavailable.");
+                }
+
+                return new EditRequestData(request, ReadPayload(request), technologies, rules);
+            },
+            "The request or form options could not be loaded. Please try again.");
+
+        if (loaded && data?.Payload is not null)
+        {
+            formData = ToForm(data.Payload);
+        }
+    }
+
+    private static bool CanEdit(ChangeRequestDto request)
+    {
+        return string.Equals(request.Status, "Returned", StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(request.TargetType, "Media", StringComparison.OrdinalIgnoreCase) &&
+               !string.Equals(request.Type, "Delete", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static MediaPayloadDto? ReadPayload(ChangeRequestDetailDto request)
+    {
+        if (!CanEdit(request))
+        {
+            return null;
+        }
+
+        if (request.Payload is not JsonElement json || json.ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidOperationException("The request has no valid media data.");
+        }
+
+        MediaPayloadDto? payload = json.Deserialize<MediaPayloadDto>(JsonOptions);
+
+        if (payload?.Title is null || payload.TechnologyTypes is null)
+        {
+            throw new InvalidOperationException("The media data of the request is incomplete.");
+        }
+
+        return payload;
+    }
+
+    private static MediaFormData ToForm(MediaPayloadDto payload)
+    {
+        return new MediaFormData
+        {
+            TitleEn = payload.Title.En,
+            TitleEs = payload.Title.Es,
+            TitleFr = payload.Title.Fr,
+            DescriptionEn = payload.Description?.En ?? "",
+            DescriptionEs = payload.Description?.Es ?? "",
+            DescriptionFr = payload.Description?.Fr ?? "",
+            TechnologyTypes = payload.TechnologyTypes.ToHashSet()
+        };
+    }
+
+    private async Task SubmitAsync()
+    {
+        errors = new();
+        fieldErrors = new();
+
+        if (FormUnavailable || lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        fieldErrors = formData.Validate(
+            selectedFile?.Name,
+            selectedFile?.Size ?? 0,
+            data!.Rules,
+            data.Technologies.Select(item => item.Type),
+            requireFile: false);
+
+        if (fieldErrors.Count > 0)
+        {
+            errors.Add("Some details are missing or incorrect. Check the fields marked below.");
+            return;
+        }
+
+        long maximumFileBytes = selectedFile is null
+            ? 0
+            : MediaFormData.FindRule(selectedFile.Name, data.Rules)!.MaxBytes;
+
+        submitting = true;
+
+        try
+        {
+            MediaSubmissionResult result = await MyMediaRequestWriter.ResubmitAsync(
+                Id,
+                formData,
+                selectedFile,
+                maximumFileBytes,
+                lifetime.Token);
+
+            if (result.Request is not null)
+            {
+                savedRequest = result.Request;
+            }
+            else
+            {
+                errors = result.Errors;
+            }
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or
+            TaskCanceledException or
+            IOException)
+        {
+            if (!lifetime.IsCancellationRequested)
+            {
+                errors = new() { "The request could not be sent. Try again." };
+            }
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    private void OnFileChanged(IBrowserFile? file)
+    {
+        selectedFile = file;
+        errors.Clear();
+    }
+
+    private void ClearErrors(ChangeEventArgs args)
+    {
+        errors.Clear();
+    }
+
+    public void Dispose()
+    {
+        pageLoader.Dispose();
+
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}

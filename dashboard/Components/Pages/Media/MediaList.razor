@@ -6,34 +6,32 @@
 @inject IMediaReader MediaReader
 @implements IDisposable
 
-<PageTitle>Media</PageTitle>
+<PageTitle>Manage media</PageTitle>
 
-<PageHeader>
-    <PageMainTitle HtmlTag="h1">Media</PageMainTitle>
-</PageHeader>
+<PageHeading Pretitle="CONTENT OPERATIONS" Title="Manage media">
+    <Actions>
+        <Button OnClick="LoadAsync"
+                Disabled="@loading"
+                title="Refresh"
+                aria-label="Refresh the media list">
+            <Icon IconType="DashboardIcons.Refresh"
+                  CssClass="text-secondary m-0"
+                  Animation="@(loading ? IconAnimation.Rotate : IconAnimation.None)" />
+        </Button>
+    </Actions>
+</PageHeading>
 
-<div class="mb-3">
-    <ActionButton OnClick="LoadAsync"
-                  Disabled="@loading">
-        @(loading ? "Loading..." : "Refresh")
-    </ActionButton>
-</div>
+<p>The media published on the website. Changes and deletions are sent to the Main Admin for approval.</p>
 
 @if (mediaLoader.ErrorMessage is not null)
 {
-    <StatusMessage IsError="true"
-                   Title="Could not load media.">
+    <StatusMessage IsError="true" Title="The media could not be loaded.">
         <p class="mb-0">@mediaLoader.ErrorMessage</p>
     </StatusMessage>
-
-    <ActionButton OnClick="LoadAsync"
-                  Disabled="@loading">
-        Try again
-    </ActionButton>
 }
 else if (media is null)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">Loading media...</Alert>
+    <Alert BackgroundColor="TablerColor.Info" role="status">Loading the media...</Alert>
 }
 else
 {
@@ -54,76 +52,73 @@ else
                 the request status can be checked.
             </p>
         </StatusMessage>
-
-        <ActionButton OnClick="LoadAsync"
-                      Disabled="@loading">
-            Try again
-        </ActionButton>
     }
 
     @if (media.Count == 0)
     {
-        <Alert BackgroundColor="TablerColor.Info">No media published yet.</Alert>
+        <StatusMessage Title="No media published yet.">
+            <p class="mb-0">Media appears here once the Main Admin approves it.</p>
+        </StatusMessage>
     }
     else
     {
         <Card>
-        <div class="table-responsive">
-        <table class="table table-vcenter card-table">
-            <thead>
-                <tr>
-                    <th scope="col">Id</th>
-                    <th scope="col">Technologies</th>
-                    <th scope="col">Type</th>
-                    <th scope="col">Title (EN)</th>
-                    <th scope="col">Title (ES)</th>
-                    <th scope="col">Title (FR)</th>
-                    <th scope="col">File</th>
-                    <th scope="col">Published</th>
-                    <th scope="col">Actions</th>
-                </tr>
-            </thead>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Id</th>
+                            <th scope="col">Title (EN)</th>
+                            <th scope="col">Title (ES)</th>
+                            <th scope="col">Title (FR)</th>
+                            <th scope="col">Technologies</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">File</th>
+                            <th scope="col">Published</th>
+                            <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
 
-            <tbody>
-                @foreach (MediaDto item in media)
-                {
-                    <tr @key="item.Id">
-                        <td>@item.Id</td>
+                    <tbody>
+                        @foreach (MediaDto item in media)
+                        {
+                            <tr @key="item.Id">
+                                <td>@item.Id</td>
+                                <td>@item.Title.En</td>
+                                <td>@item.Title.Es</td>
+                                <td>@item.Title.Fr</td>
 
-                        <td>
-                            @string.Join(
-                                ", ",
-                                item.Technologies.Select(t => t.Type))
-                        </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var technology in item.Technologies)
+                                        {
+                                            <Badge BadgeType="BadgeType.Light">@technology.Type</Badge>
+                                        }
+                                    </div>
+                                </td>
 
-                        <td><Badge BadgeType="BadgeType.Light">@item.MediaType</Badge></td>
-                        <td>@item.Title.En</td>
-                        <td>@item.Title.Es</td>
-                        <td>@item.Title.Fr</td>
+                                <td>@item.MediaType</td>
 
-                        <td>
-                            <a href="@MediaReader.GetFileUrl(item)"
-                               target="_blank"
-                               rel="noopener noreferrer">
-                                @item.FileName
-                            </a>
-                        </td>
+                                <td>
+                                    <a href="@MediaReader.GetFileUrl(item)"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        @item.FileName
+                                    </a>
+                                </td>
 
-                        <td>
-                            @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
-                        </td>
+                                <td class="text-nowrap">@item.PublishedAt.ToString("yyyy-MM-dd HH:mm")</td>
 
-                        <td class="text-nowrap">
-                            <MediaRequestActions
-                                MediaId="@item.Id"
-                                Title="@item.Title.En"
-                                Requests="@requestLoader.Data" />
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        </div>
+                                <td class="text-end">
+                                    <MediaRequestActions MediaId="@item.Id"
+                                                         Title="@item.Title.En"
+                                                         Requests="@requestLoader.Data" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </Card>
     }
 }
@@ -163,7 +158,6 @@ else
         List<OpenMediaRequestDto> requests =
             await MediaReader.GetOpenRequestsAsync(cancellationToken);
 
-        // An invalid response must not accidentally enable actions.
         if (requests.Any(request =>
                 request.MediaId <= 0 ||
                 !IsOpenStatus(request.Status)))

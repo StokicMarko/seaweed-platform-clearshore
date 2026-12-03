@@ -42,3 +42,36 @@ body {
     margin: 0;
     padding: 0;
 }
+.page-heading {
+    margin: 1.5rem 0;
+}
+
+.page-heading-title {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.btn.table-action {
+    gap: 6px;
+    min-height: 0;
+    padding: 4px 10px;
+    border-width: 1px;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.btn.table-action svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    stroke-width: 1.75;
+}
+
+.btn.table-action.btn-icon {
+    padding: 5px 7px;
+}
