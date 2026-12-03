@@ -20,6 +20,9 @@ public sealed class PageLoader<T> : IDisposable where T : class
 
     public HttpStatusCode? ErrorStatusCode { get; private set; }
 
+    public bool IsBlocked =>
+        ErrorStatusCode == HttpStatusCode.Conflict;
+
     public int Version { get; private set; }
 
     public async Task<bool> LoadAsync(
@@ -55,7 +58,6 @@ public sealed class PageLoader<T> : IDisposable where T : class
         catch (OperationCanceledException)
             when (cancellation.IsCancellationRequested)
         {
-            // Navigation, disposal or another load cancelled this operation.
             return false;
         }
         catch (Exception exception) when (

@@ -1,5 +1,4 @@
 @page "/media/{Id:int}/edit"
-@using System.Net
 @using ApiContracts.ChangeRequests
 @using ApiContracts.Media
 @using ApiContracts.Technology
@@ -30,11 +29,17 @@
         Checking availability and loading media...
     </p>
 }
-else if (loadingErrors.Count > 0)
+else if (pageLoader.IsBlocked)
+{
+    <ChangeBlockedMessage Title="Editing is unavailable."
+                          ItemName="media item" />
+}
+else if (pageLoader.ErrorMessage is string loadingError)
 {
     <StatusMessage IsError="true"
-                   Title="@loadingErrorTitle"
-                   Errors="@loadingErrors" />
+                   Title="The media details could not be loaded.">
+        <p>@loadingError</p>
+    </StatusMessage>
 
     <ActionButton OnClick="LoadAsync"
                   Disabled="@loading">
@@ -153,34 +158,6 @@ else if (media is not null)
 
     private int loadVersion => pageLoader.Version;
 
-    private bool blocked =>
-        pageLoader.ErrorStatusCode == HttpStatusCode.Conflict;
-
-    private string loadingErrorTitle =>
-        blocked
-            ? "Editing is unavailable."
-            : "The media details could not be loaded.";
-
-    private List<string> loadingErrors
-    {
-        get
-        {
-            if (blocked)
-            {
-                return new()
-                {
-                    "This media item already has a Pending or Returned " +
-                    "change request. Edit and Delete are unavailable " +
-                    "until that request is resolved."
-                };
-            }
-
-            return pageLoader.ErrorMessage is string message
-                ? new List<string> { message }
-                : new List<string>();
-        }
-    }
-
     private MediaFormData formData = new();
     private List<string> errors = new();
     private Dictionary<string, string> fieldErrors = new();
@@ -191,7 +168,7 @@ else if (media is not null)
 
     private bool FormUnavailable =>
         loading ||
-        blocked ||
+        pageLoader.IsBlocked ||
         submitting ||
         savedRequest is not null ||
         media is null ||
