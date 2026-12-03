@@ -4,6 +4,7 @@
 @using Dashboard.Services.Loading
 @using Dashboard.Services.Media
 @inject IMediaReader MediaReader
+@inject IMediaChangeReader MediaChangeReader
 @implements IDisposable
 
 <PageTitle>Media</PageTitle>
@@ -33,7 +34,9 @@
 }
 else if (media is null)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">Loading media...</Alert>
+    <Alert BackgroundColor="TablerColor.Info" role="status">
+        Loading media...
+    </Alert>
 }
 else
 {
@@ -63,67 +66,75 @@ else
 
     @if (media.Count == 0)
     {
-        <Alert BackgroundColor="TablerColor.Info">No media published yet.</Alert>
+        <Alert BackgroundColor="TablerColor.Info">
+            No media published yet.
+        </Alert>
     }
     else
     {
         <Card>
-        <div class="table-responsive">
-        <table class="table table-vcenter card-table">
-            <thead>
-                <tr>
-                    <th scope="col">Id</th>
-                    <th scope="col">Technologies</th>
-                    <th scope="col">Type</th>
-                    <th scope="col">Title (EN)</th>
-                    <th scope="col">Title (ES)</th>
-                    <th scope="col">Title (FR)</th>
-                    <th scope="col">File</th>
-                    <th scope="col">Published</th>
-                    <th scope="col">Actions</th>
-                </tr>
-            </thead>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Id</th>
+                            <th scope="col">Technologies</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Title (EN)</th>
+                            <th scope="col">Title (ES)</th>
+                            <th scope="col">Title (FR)</th>
+                            <th scope="col">File</th>
+                            <th scope="col">Published</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
 
-            <tbody>
-                @foreach (MediaDto item in media)
-                {
-                    <tr @key="item.Id">
-                        <td>@item.Id</td>
+                    <tbody>
+                        @foreach (MediaDto item in media)
+                        {
+                            <tr @key="item.Id">
+                                <td>@item.Id</td>
 
-                        <td>
-                            @string.Join(
-                                ", ",
-                                item.Technologies.Select(t => t.Type))
-                        </td>
+                                <td>
+                                    @string.Join(
+                                        ", ",
+                                        item.Technologies.Select(t => t.Type))
+                                </td>
 
-                        <td><Badge BadgeType="BadgeType.Light">@item.MediaType</Badge></td>
-                        <td>@item.Title.En</td>
-                        <td>@item.Title.Es</td>
-                        <td>@item.Title.Fr</td>
+                                <td>
+                                    <Badge BadgeType="BadgeType.Light">
+                                        @item.MediaType
+                                    </Badge>
+                                </td>
 
-                        <td>
-                            <a href="@MediaReader.GetFileUrl(item)"
-                               target="_blank"
-                               rel="noopener noreferrer">
-                                @item.FileName
-                            </a>
-                        </td>
+                                <td>@item.Title.En</td>
+                                <td>@item.Title.Es</td>
+                                <td>@item.Title.Fr</td>
 
-                        <td>
-                            @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
-                        </td>
+                                <td>
+                                    <a href="@MediaReader.GetFileUrl(item)"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        @item.FileName
+                                    </a>
+                                </td>
 
-                        <td class="text-nowrap">
-                            <MediaRequestActions
-                                MediaId="@item.Id"
-                                Title="@item.Title.En"
-                                Requests="@requestLoader.Data" />
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        </div>
+                                <td>
+                                    @item.PublishedAt.ToString(
+                                        "yyyy-MM-dd HH:mm")
+                                </td>
+
+                                <td class="text-nowrap">
+                                    <MediaRequestActions
+                                        MediaId="@item.Id"
+                                        Title="@item.Title.En"
+                                        Requests="@requestLoader.Data" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </Card>
     }
 }
@@ -161,9 +172,10 @@ else
         CancellationToken cancellationToken)
     {
         List<OpenMediaRequestDto> requests =
-            await MediaReader.GetOpenRequestsAsync(cancellationToken);
+            await MediaChangeReader.GetOpenRequestsAsync(
+                cancellationToken);
 
-        // An invalid response must not accidentally enable actions.
+        // Invalid data must not accidentally enable Edit and Delete.
         if (requests.Any(request =>
                 request.MediaId <= 0 ||
                 !IsOpenStatus(request.Status)))
