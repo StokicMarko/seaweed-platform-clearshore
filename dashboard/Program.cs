@@ -28,6 +28,16 @@ builder.Services.AddTransient<IUploadRulesService>(services =>
 builder.Services.AddTransient<IMediaWriter>(services =>
     services.GetRequiredService<HttpMediaService>());
 
+// Reads open requests and checks whether media can be changed.
+builder.Services.AddHttpClient<
+    IMediaChangeReader,
+    HttpMediaChangeReader>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
+
 // Dashboard helper for technology choices.
 builder.Services.AddHttpClient<
     ITechnologyService,
