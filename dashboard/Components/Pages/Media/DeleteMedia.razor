@@ -6,6 +6,7 @@
 @using Dashboard.Services.Loading
 @inject IMediaReader MediaReader
 @inject IMediaWriter MediaWriter
+@inject IMediaChangeReader MediaChangeReader
 @implements IDisposable
 
 <PageTitle>Delete media</PageTitle>
@@ -15,38 +16,43 @@
              BackUrl="media"
              BackLabel="Back to Manage media" />
 
-<Card>
-    <CardHeader>
-        <CardTitle>Confirm deletion request</CardTitle>
-    </CardHeader>
-    <CardBody>
+@if (loading)
+{
+    <p role="status" class="text-secondary">
+        Checking whether this media can be changed...
+    </p>
+}
+else if (pageLoader.IsBlocked)
+{
+    <ChangeBlockedMessage Title="Deletion is unavailable."
+                          ItemName="media item" />
+}
+else if (pageLoader.ErrorMessage is string loadingError)
+{
+    <StatusMessage IsError="true"
+                   Title="The media details could not be loaded.">
+        <p>@loadingError</p>
+    </StatusMessage>
 
-        <Alert BackgroundColor="TablerColor.Warning">
-            Deletion creates a pending change request.
-            The published media and its file remain available
-            until the Main Admin approves the request.
-        </Alert>
+    <ActionButton OnClick="LoadAsync"
+                  Disabled="@loading">
+        Try again
+    </ActionButton>
+}
+else if (media is not null)
+{
+    <Card>
+        <CardHeader>
+            <CardTitle>Confirm deletion request</CardTitle>
+        </CardHeader>
 
-        @if (loading)
-        {
-            <p role="status" class="text-secondary">Loading media...</p>
-        }
+        <CardBody>
+            <Alert BackgroundColor="TablerColor.Warning">
+                Deletion creates a pending change request.
+                The published media and its file remain available
+                until the Main Admin approves the request.
+            </Alert>
 
-        @if (errorMessage is not null)
-        {
-            <StatusMessage IsError="true"
-                           Title="The media details could not be loaded.">
-                <p>@errorMessage</p>
-            </StatusMessage>
-
-            <ActionButton OnClick="LoadAsync"
-                          Disabled="@loading">
-                Try again
-            </ActionButton>
-        }
-
-        @if (media is not null)
-        {
             <dl class="row">
                 <dt class="col-sm-3">Id</dt>
                 <dd class="col-sm-9">@media.Id</dd>
@@ -73,37 +79,45 @@
                 <dt class="col-sm-3">File</dt>
                 <dd class="col-sm-9">@media.FileName</dd>
             </dl>
-        }
 
-        @if (errors.Count > 0)
-        {
-            <StatusMessage IsError="true"
-                           Title="The deletion request could not be sent:"
-                           Errors="@errors" />
-        }
+            @if (errors.Count > 0)
+            {
+                <StatusMessage IsError="true"
+                               Title="The deletion request could not be sent:"
+                               Errors="@errors" />
+            }
 
-        @if (savedRequest is not null)
-        {
-            <StatusMessage Title="Deletion submitted for approval">
-                <p>
-                    Status: <StatusBadge Status="Pending" />
-                    The media stays published until the Main Admin approves this request.
-                </p>
-                <p><a href="media">Back to Manage media</a></p>
-            </StatusMessage>
-        }
+            @if (savedRequest is not null)
+            {
+                <StatusMessage Title="Deletion submitted for approval">
+                    <p>
+                        Status: <StatusBadge Status="Pending" />
+                        The media stays published until the Main Admin
+                        approves this request.
+                    </p>
 
-        <div class="mt-4">
-            <Button BackgroundColor="TablerColor.Danger"
-                    OnClick="SubmitAsync"
-                    Disabled="@(loading || media is null || submitting || savedRequest is not null)">
-                @(submitting ? "Submitting..." : "Submit deletion request")
-            </Button>
+                    <p>
+                        <a href="media">Back to Manage media</a>
+                    </p>
+                </StatusMessage>
+            }
 
-            <a href="media" class="ms-3">Cancel</a>
-        </div>
-    </CardBody>
-</Card>
+            <div class="mt-4">
+                <Button BackgroundColor="TablerColor.Danger"
+                        OnClick="SubmitAsync"
+                        Disabled="@(loading ||
+                                    submitting ||
+                                    savedRequest is not null)">
+                    @(submitting
+                        ? "Submitting..."
+                        : "Submit deletion request")
+                </Button>
+
+                <a href="media" class="ms-3">Cancel</a>
+            </div>
+        </CardBody>
+    </Card>
+}
 
 @code {
     [Parameter]
@@ -113,7 +127,7 @@
     private readonly PageLoader<MediaDto> pageLoader = new();
 
     private MediaDto? media => pageLoader.Data;
-    private string? errorMessage => pageLoader.ErrorMessage;
+
     private bool loading => pageLoader.IsLoading;
 
     private ChangeRequestDto? savedRequest;
@@ -133,16 +147,26 @@
         errors = new();
 
         await pageLoader.LoadAsync(
-            cancellationToken => MediaReader.GetSingleAsync(
-                requestedId,
-                cancellationToken),
-            "The media details could not be loaded. Please try again.");
+            async cancellationToken =>
+            {
+                // Check before displaying the deletion confirmation.
+                await MediaChangeReader.EnsureCanChangeAsync(
+                    requestedId,
+                    cancellationToken);
+
+                return await MediaReader.GetSingleAsync(
+                    requestedId,
+                    cancellationToken);
+            },
+            "The media details or permission to change this item " +
+            "could not be checked. Please try again.");
     }
 
     private async Task SubmitAsync()
     {
         if (loading ||
             media is null ||
+            pageLoader.IsBlocked ||
             submitting ||
             savedRequest is not null ||
             lifetime.IsCancellationRequested)
