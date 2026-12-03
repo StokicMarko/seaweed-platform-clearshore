@@ -1,19 +1,21 @@
 @page "/media/{Id:int}/edit"
+@using System.Net
+@using ApiContracts.ChangeRequests
+@using ApiContracts.Media
 @using ApiContracts.Technology
 @using Dashboard.Components.Pages
-@using ApiContracts.ChangeRequests
+@using Dashboard.Components.Shared
 @using Dashboard.Models
-@using ApiContracts.Media
+@using Dashboard.Services
 @using Dashboard.Services.Loading
+@using Dashboard.Services.Media
 @using Microsoft.AspNetCore.Components.Forms
 @inject IMediaReader MediaReader
 @inject ITechnologyService TechnologyService
 @inject IUploadRulesService UploadRulesService
 @inject IMediaWriter MediaWriter
+@inject IMediaChangeReader MediaChangeReader
 @implements IDisposable
-
-
-
 
 <PageTitle>Edit media</PageTitle>
 
@@ -23,46 +25,42 @@
     <a href="media">Back to Manage media</a>
 </PageHeader>
 
-    @if (loading)
-    {
-        <p role="status" class="text-secondary">
-            Loading media and form options...
-        </p>
-    }
+@if (loading)
+{
+    <p role="status" class="text-secondary">
+        Checking availability and loading media...
+    </p>
+}
+else if (loadingErrors.Count > 0)
+{
+    <StatusMessage IsError="true"
+                   Title="@loadingErrorTitle"
+                   Errors="@loadingErrors" />
 
-    @if (loadingErrors.Count > 0)
-    {
-        <StatusMessage IsError="true"
-                       Title="The media details could not be loaded."
-                       Errors="@loadingErrors">
-            <p>
-                The fields remain disabled until the existing
-                media and form options load.
-            </p>
-        </StatusMessage>
-
-        <ActionButton OnClick="LoadAsync"
-                      Disabled="@loading">
-            Try again
-        </ActionButton>
-    }
-
+    <ActionButton OnClick="LoadAsync"
+                  Disabled="@loading">
+        Try again
+    </ActionButton>
+}
+else if (media is not null)
+{
     <Card>
-    <CardHeader>
-        <CardTitle>Media library entry</CardTitle>
-    </CardHeader>
-    <CardBody>
-        <p>
-            Edit the existing language versions and technologies.
-            A replacement file is optional.
-        </p>
+        <CardHeader>
+            <CardTitle>Media library entry</CardTitle>
+        </CardHeader>
 
-        <section class="mb-4"
-                 aria-labelledby="current-file-heading">
-            <h3 id="current-file-heading" class="h4">Current file</h3>
+        <CardBody>
+            <p>
+                Edit the existing language versions and technologies.
+                A replacement file is optional.
+            </p>
 
-            @if (media is not null)
-            {
+            <section class="mb-4"
+                     aria-labelledby="current-file-heading">
+                <h3 id="current-file-heading" class="h4">
+                    Current file
+                </h3>
+
                 <MediaFilePreview
                     Url="@MediaReader.GetFileUrl(media)"
                     ContentType="@media.ContentType"
@@ -74,70 +72,68 @@
                     Keep this file by leaving the replacement
                     file selection empty.
                 </p>
-            }
-            else
+            </section>
+
+            @if (errors.Count > 0)
             {
-                <p class="text-secondary">
-                    The current file preview will appear
-                    when the media details have loaded.
-                </p>
+                <StatusMessage IsError="true"
+                               Title="Check the following fields:"
+                               Errors="@errors" />
             }
-        </section>
 
-        @if (errors.Count > 0)
-        {
-            <StatusMessage IsError="true"
-                           Title="Check the following fields:"
-                           Errors="@errors" />
-        }
-
-        @if (savedRequest is not null)
-        {
-            <StatusMessage Title="@($"Submitted for approval — request #{savedRequest.Id}")">
-                <p>
-                    Status: <StatusBadge Status="Pending" />
-                    The published media stays unchanged until the Main Admin approves this request.
-                </p>
-                <p><a href="media">Back to Manage media</a></p>
-            </StatusMessage>
-        }
-
-        @* Use our validator instead of native required-field popups. *@
-        <form @onsubmit="SubmitAsync"
-              @onsubmit:preventDefault
-              @oninput="OnFormChanged"
-              @onchange="OnFormChanged"
-              novalidate>
-
-            <MediaForm @key="loadVersion"
-                       Data="@formData"
-                       FieldErrors="@fieldErrors"
-                       Technologies="@technologies"
-                       Rules="@rules"
-                       Busy="@FormUnavailable"
-                       FileChanged="OnFileChanged" />
-
-            @if (selectedFile is not null)
+            @if (savedRequest is not null)
             {
-                <p role="status">
-                    Replacement selected: @selectedFile.Name.
-                </p>
+                <StatusMessage Title="@($"Submitted for approval — request #{savedRequest.Id}")">
+                    <p>
+                        Status: <StatusBadge Status="Pending" />
+                        The published media stays unchanged until
+                        the Main Admin approves this request.
+                    </p>
+
+                    <p>
+                        <a href="media">Back to Manage media</a>
+                    </p>
+                </StatusMessage>
             }
 
-            <div class="mt-4">
-                <ActionButton Type="submit"
-                              Disabled="@FormUnavailable">
-                    @(submitting ? "Submitting..." : "Submit changes for approval")
-                </ActionButton>
+            @* Use our validator instead of native required-field popups. *@
+            <form @onsubmit="SubmitAsync"
+                  @onsubmit:preventDefault
+                  @oninput="OnFormChanged"
+                  @onchange="OnFormChanged"
+                  novalidate>
 
-                <a href="media" class="ms-3">
-                    Cancel and return to Manage media
-                </a>
-            </div>
-        </form>
+                <MediaForm @key="loadVersion"
+                           Data="@formData"
+                           FieldErrors="@fieldErrors"
+                           Technologies="@technologies"
+                           Rules="@rules"
+                           Busy="@FormUnavailable"
+                           FileChanged="OnFileChanged" />
 
-    </CardBody>
+                @if (selectedFile is not null)
+                {
+                    <p role="status">
+                        Replacement selected: @selectedFile.Name.
+                    </p>
+                }
+
+                <div class="mt-4">
+                    <ActionButton Type="submit"
+                                  Disabled="@FormUnavailable">
+                        @(submitting
+                            ? "Submitting..."
+                            : "Submit changes for approval")
+                    </ActionButton>
+
+                    <a href="media" class="ms-3">
+                        Cancel and return to Manage media
+                    </a>
+                </div>
+            </form>
+        </CardBody>
     </Card>
+}
 
 @code {
     [Parameter]
@@ -158,10 +154,33 @@
 
     private int loadVersion => pageLoader.Version;
 
-    private List<string> loadingErrors =>
-        pageLoader.ErrorMessage is string message
-            ? new List<string> { message }
-            : new List<string>();
+    private bool blocked =>
+        pageLoader.ErrorStatusCode == HttpStatusCode.Conflict;
+
+    private string loadingErrorTitle =>
+        blocked
+            ? "Editing is unavailable."
+            : "The media details could not be loaded.";
+
+    private List<string> loadingErrors
+    {
+        get
+        {
+            if (blocked)
+            {
+                return new()
+                {
+                    "This media item already has a Pending or Returned " +
+                    "change request. Edit and Delete are unavailable " +
+                    "until that request is resolved."
+                };
+            }
+
+            return pageLoader.ErrorMessage is string message
+                ? new List<string> { message }
+                : new List<string>();
+        }
+    }
 
     private MediaFormData formData = new();
     private List<string> errors = new();
@@ -173,6 +192,7 @@
 
     private bool FormUnavailable =>
         loading ||
+        blocked ||
         submitting ||
         savedRequest is not null ||
         media is null ||
@@ -202,6 +222,11 @@
         bool loaded = await pageLoader.LoadAsync(
             async cancellationToken =>
             {
+                // Refuse blocked items before loading or showing the form.
+                await MediaChangeReader.EnsureCanChangeAsync(
+                    requestedId,
+                    cancellationToken);
+
                 MediaDto loadedMedia =
                     await MediaReader.GetSingleAsync(
                         requestedId,
@@ -254,8 +279,8 @@
                     loadedRules,
                     loadedForm);
             },
-            "The media details or form options could not be loaded. " +
-            "Please try again.");
+            "The media details or permission to change this item " +
+            "could not be checked. Please try again.");
 
         if (loaded && pageLoader.Data is EditPageData data)
         {
