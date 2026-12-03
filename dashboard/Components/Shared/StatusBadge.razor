@@ -7,6 +7,7 @@
     private TablerColor Color => Status.ToLowerInvariant() switch
     {
         "pending" => TablerColor.Warning,
+        "returned" => TablerColor.Orange,
         "approved" => TablerColor.Success,
         "rejected" => TablerColor.Danger,
         _ => TablerColor.Secondary

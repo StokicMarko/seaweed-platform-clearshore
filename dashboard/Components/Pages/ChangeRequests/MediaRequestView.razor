@@ -1,11 +1,9 @@
 @using System.Text.Json
 @using ApiContracts.ChangeRequests
-@using Dashboard.Services.ChangeRequests
-@inject IChangeRequestReviewService ReviewService
 @inject IMediaReader MediaReader
 
 <section aria-labelledby="media-request-heading">
-    <h2 id="media-request-heading">Proposed media change</h2>
+    <h2 id="media-request-heading" class="h3">Proposed media change</h2>
 
     @if (IsDelete)
     {
@@ -39,75 +37,69 @@
                                ErrorMessage="@currentMediaError" />
         }
 
-        <h3>Technologies</h3>
+        <Card>
+            <div class="technologies">
+                <h3 class="technologies-title">Technologies</h3>
 
-        <ul>
-            @foreach (string type in payload.TechnologyTypes)
-            {
-                <li>@type</li>
-            }
-        </ul>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (string type in payload.TechnologyTypes)
+                    {
+                        <Badge BadgeType="BadgeType.Light">@type</Badge>
+                    }
+                </div>
+            </div>
 
-        <fieldset>
-            <legend>English</legend>
-            <h3>Title</h3>
-            <p>@payload.Title.En</p>
+            <Accordion MultipleOpen="true">
+                <AccordionItem Title="English" Expanded="true">
+                    @LanguageText(payload.Title.En, payload.Description?.En)
+                </AccordionItem>
 
-            <h3>Description</h3>
-            <p style="white-space: pre-wrap;">@DescriptionText(payload.Description?.En)</p>
-        </fieldset>
+                <AccordionItem Title="Español" Expanded="true">
+                    @LanguageText(payload.Title.Es, payload.Description?.Es)
+                </AccordionItem>
 
-        <fieldset>
-            <legend>Español</legend>
-            <h3>Title</h3>
-            <p>@payload.Title.Es</p>
+                <AccordionItem Title="Français" Expanded="true">
+                    @LanguageText(payload.Title.Fr, payload.Description?.Fr)
+                </AccordionItem>
 
-            <h3>Description</h3>
-            <p style="white-space: pre-wrap;">@DescriptionText(payload.Description?.Es)</p>
-        </fieldset>
+                <AccordionItem Title="File" Expanded="true">
+                    @if (KeepsCurrentFile)
+                    {
+                        <p class="mb-0">The current media file will be kept.</p>
+                    }
+                    else
+                    {
+                        <dl class="row">
+                            <dt class="col-sm-4">Original file name</dt>
+                            <dd class="col-sm-8">@payload.OriginalFileName</dd>
 
-        <fieldset>
-            <legend>Français</legend>
-            <h3>Title</h3>
-            <p>@payload.Title.Fr</p>
+                            <dt class="col-sm-4">Media type</dt>
+                            <dd class="col-sm-8">@payload.MediaType</dd>
 
-            <h3>Description</h3>
-            <p style="white-space: pre-wrap;">@DescriptionText(payload.Description?.Fr)</p>
-        </fieldset>
+                            <dt class="col-sm-4">Content type</dt>
+                            <dd class="col-sm-8">@payload.ContentType</dd>
+                        </dl>
 
-        <h3>File</h3>
-
-        @if (KeepsCurrentFile)
-        {
-            <p>The current media file will be kept.</p>
-        }
-        else
-        {
-            <dl>
-                <dt>Original file name</dt>
-                <dd>@payload.OriginalFileName</dd>
-
-                <dt>Media type</dt>
-                <dd>@payload.MediaType</dd>
-
-                <dt>Content type</dt>
-                <dd>@payload.ContentType</dd>
-            </dl>
-
-            @if (!string.IsNullOrEmpty(payload.StoredFileName))
-            {
-                <MediaFilePreview
-                    Url="@ReviewService.GetFileUrl(Request.Id, payload.StoredFileName)"
-                    ContentType="@(payload.ContentType ?? "")"
-                    FileName="@(payload.OriginalFileName ?? "")" />
-            }
-        }
+                        @if (!string.IsNullOrEmpty(payload.StoredFileName))
+                        {
+                            <MediaFilePreview
+                                Url="@FileUrl(Request.Id, payload.StoredFileName)"
+                                ContentType="@(payload.ContentType ?? "")"
+                                FileName="@(payload.OriginalFileName ?? "")" />
+                        }
+                    }
+                </AccordionItem>
+            </Accordion>
+        </Card>
     }
 </section>
 
 @code {
     [Parameter, EditorRequired]
     public ChangeRequestDetailDto Request { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Func<int, string, string> FileUrl { get; set; } = default!;
 
     private static readonly JsonSerializerOptions JsonOptions =
         new(JsonSerializerDefaults.Web);
@@ -209,6 +201,15 @@
             currentMediaError = "The published item could not be loaded. It may no longer exist.";
         }
     }
+
+    private static RenderFragment LanguageText(string title, string? description) =>
+        @<dl class="mb-0">
+            <dt>Title</dt>
+            <dd>@title</dd>
+
+            <dt>Description</dt>
+            <dd class="mb-0" style="white-space: pre-wrap;">@DescriptionText(description)</dd>
+        </dl>;
 
     private static string DescriptionText(string? value)
     {

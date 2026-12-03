@@ -6,10 +6,10 @@
     <div>
         <span role="status">Request status unavailable</span>
 
-        <div class="media-actions">
-            <Button Disabled="true" Size="ButtonSize.Small">Edit</Button>
-            <Button Disabled="true" Size="ButtonSize.Small">Delete</Button>
-        </div>
+        <TableActions>
+            <EditButton Label="@Title" Disabled="true" />
+            <DeleteButton Label="@Title" Disabled="true" />
+        </TableActions>
     </div>
 }
 else
@@ -28,30 +28,18 @@ else
                 An open change request blocks Edit and Delete.
             </p>
 
-            <div class="media-actions">
-                <Button Disabled="true" Size="ButtonSize.Small">Edit</Button>
-                <Button Disabled="true" Size="ButtonSize.Small">Delete</Button>
-            </div>
+            <TableActions>
+                <EditButton Label="@Title" Disabled="true" />
+                <DeleteButton Label="@Title" Disabled="true" />
+            </TableActions>
         </div>
     }
     else
     {
-        <div class="media-actions">
-            <Button Type="ButtonType.Link"
-                    LinkTo="@($"media/{MediaId}/edit")"
-                    Size="ButtonSize.Small"
-                    aria-label="@($"Edit {Title}")">
-                Edit
-            </Button>
-
-            <Button Type="ButtonType.Link"
-                    LinkTo="@($"media/{MediaId}/delete")"
-                    Size="ButtonSize.Small"
-                    BackgroundColor="TablerColor.Danger"
-                    aria-label="@($"Delete {Title}")">
-                Delete
-            </Button>
-        </div>
+        <TableActions>
+            <EditButton Href="@($"media/{MediaId}/edit")" Label="@Title" />
+            <DeleteButton Href="@($"media/{MediaId}/delete")" Label="@Title" />
+        </TableActions>
     }
 }
 

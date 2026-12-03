@@ -2,6 +2,7 @@ using Dashboard.Components;
 using Dashboard.Services;
 using Dashboard.Services.ChangeRequests;
 using Dashboard.Services.Media;
+using Dashboard.Services.MyRequests;
 using TabBlazor;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -57,6 +58,21 @@ builder.Services.AddHttpClient<
         client.BaseAddress = new Uri(
             builder.Configuration["BackendUrl"]!);
     });
+
+builder.Services.AddHttpClient<HttpMyRequestsService>(
+    client =>
+    {
+        client.Timeout = TimeSpan.FromMinutes(15);
+
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
+
+builder.Services.AddTransient<IMyRequestsReader>(services =>
+    services.GetRequiredService<HttpMyRequestsService>());
+
+builder.Services.AddTransient<IMyMediaRequestWriter>(services =>
+    services.GetRequiredService<HttpMyRequestsService>());
 
 builder.Services.AddTabBlazor();
 

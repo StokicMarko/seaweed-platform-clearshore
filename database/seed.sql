@@ -1,3 +1,4 @@
+SET search_path TO sep3;
 -- Development-only staff user matching CurrentUser.Id = 1.
 -- Deliberately unusable password hash; never a real password.
 INSERT INTO app_user (id, username, password_hash, full_name, role)
@@ -57,3 +58,9 @@ VALUES ('AG', 'Antigua and Barbuda', 'Antigua y Barbuda', 'Antigua-et-Barbuda'),
        ('VE', 'Venezuela', 'Venezuela', 'Venezuela'),
        ('VG', 'British Virgin Islands', 'Islas Vírgenes Británicas', 'Îles Vierges britanniques'),
        ('VI', 'U.S. Virgin Islands', 'Islas Vírgenes de los Estados Unidos', 'Îles Vierges des États-Unis');
+-- One empty deployment per country, so Manage countries only ever edits.
+-- Rerun-safe: country_code is UNIQUE, so existing rows are left untouched.
+INSERT INTO country_deployment (country_code, kilometers_of_mesh, number_of_devices, photo, info_en, info_es, info_fr)
+SELECT code, 0, 0, NULL, '', '', ''
+FROM country
+    ON CONFLICT (country_code) DO NOTHING;
