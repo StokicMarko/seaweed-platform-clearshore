@@ -11,8 +11,22 @@ public class HttpMediaService(HttpClient http)
 {
     public async Task<List<MediaDto>> GetManyAsync()
     {
+        
         return await http.GetFromJsonAsync<List<MediaDto>>(
             "api/media") ?? new();
+        
+        
+    }
+    public async Task<List<OpenMediaRequestDto>> GetOpenRequestsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        List<OpenMediaRequestDto>? requests =
+            await http.GetFromJsonAsync<List<OpenMediaRequestDto>>(
+                "api/media/open-requests",
+                cancellationToken);
+
+        return requests ?? throw new InvalidOperationException(
+            "The server returned an empty open-request response.");
     }
 
     // Retrieve the existing media item for the Edit page.

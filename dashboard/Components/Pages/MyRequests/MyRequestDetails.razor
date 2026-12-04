@@ -95,13 +95,10 @@ else if (request is not null)
         string.Equals(request.Status, "Pending", StringComparison.OrdinalIgnoreCase);
 
     private bool IsMedia =>
-        request is not null &&
-        string.Equals(request.TargetType, "Media", StringComparison.OrdinalIgnoreCase);
+        request is not null && MyRequestRules.IsMedia(request);
 
     private bool CanEdit =>
-        IsMedia &&
-        string.Equals(request!.Status, "Returned", StringComparison.OrdinalIgnoreCase) &&
-        !string.Equals(request.Type, "Delete", StringComparison.OrdinalIgnoreCase);
+        request is not null && MyRequestRules.CanEdit(request);
 
     protected override Task OnParametersSetAsync()
     {

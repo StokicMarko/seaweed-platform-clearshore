@@ -1,0 +1,42 @@
+<Button Type="@(Disabled ? ButtonType.Button : ButtonType.Link)"
+        LinkTo="@(Disabled ? null : Href)"
+        Disabled="@Disabled"
+        Size="ButtonSize.Small"
+        BackgroundColor="@Color"
+        BackgroundColorType="ColorType.Outline"
+        IsIcon="@IconOnly"
+        class="table-action"
+        title="@(IconOnly ? Text : null)"
+        aria-label="@AriaLabel">
+    @if (Icon is not null)
+    {
+        <Icon IconType="@Icon" />
+    }
+    @if (!IconOnly)
+    {
+        @Text
+    }
+</Button>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    [Parameter]
+    public string Href { get; set; } = "";
+
+    [Parameter]
+    public TablerColor Color { get; set; } = TablerColor.Secondary;
+
+    [Parameter]
+    public IIconType? Icon { get; set; }
+
+    [Parameter]
+    public string? AriaLabel { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public bool IconOnly { get; set; }
+}

@@ -2,6 +2,7 @@ using GrpcRepositories;
 using GrpcRepositories.Generated;
 using RepositoryContracts;
 using WebApi.ErrorHandling;
+using WebApi.Registration;
 using Services;
 using Microsoft.AspNetCore.Http.Features;
 
@@ -16,8 +17,8 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 Uri dataServerAddress = new(builder.Configuration["DataServer:Address"]!);
 builder.Services.AddGrpcClient<MediaData.MediaDataClient>(options => options.Address = dataServerAddress);
 builder.Services.AddGrpcClient<TechnologyData.TechnologyDataClient>(options => options.Address = dataServerAddress);
-builder.Services.AddGrpcClient<FileData.FileDataClient>(options => options.Address = dataServerAddress);                      
-builder.Services.AddGrpcClient<ChangeRequestData.ChangeRequestDataClient>(options => options.Address = dataServerAddress);   
+builder.Services.AddGrpcClient<FileData.FileDataClient>(options => options.Address = dataServerAddress);
+builder.Services.AddGrpcClient<ChangeRequestData.ChangeRequestDataClient>(options => options.Address = dataServerAddress);
 
 builder.Services.AddScoped<IMediaRepository, MediaGrpcRepository>();
 builder.Services.AddScoped<ITechnologyRepository, TechnologyGrpcRepository>();
@@ -38,6 +39,8 @@ builder.Services.AddScoped<IMediaChangeService, MediaChangeService>();
 
 // One line per target.
 builder.Services.AddScoped<IChangeRequestApplier, MediaChangeRequestApplier>();
+// News has its own registration file (appliers, service, repository, size limit filter).
+builder.Services.AddNews(dataServerAddress);
 // The registry receives every applier registered above and finds one by target type.
 builder.Services.AddScoped<IChangeRequestApplierRegistry, ChangeRequestApplierRegistry>();
 // The Main Admin's review work (list, open, approve, decline, return).
@@ -47,10 +50,11 @@ builder.Services.AddScoped<IMyRequestsService, MyRequestsService>();
 // Edit and resubmit a returned media request (UC08).
 builder.Services.AddScoped<IMediaResubmitService, MediaResubmitService>();
 
-// The server must accept the biggest allowed file, or large videos fail  (before rules run)
+// The server must accept the biggest allowed request with one file, or large videos fail (before rules run).
+// The news upload endpoint raises its own limit for several files (NewsRequestSizeLimitFilter).
 MediaUploadOptions uploadOptions = builder.Configuration
     .GetSection(MediaUploadOptions.SectionName).Get<MediaUploadOptions>() ?? new MediaUploadOptions();
-long maxRequestBytes = uploadOptions.LargestFileBytes + 1_048_576; // + 1 MB for the text fields (research)
+long maxRequestBytes = uploadOptions.SingleFileRequestBytes;
 
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = maxRequestBytes);
 builder.Services.Configure<FormOptions>(form => form.MultipartBodyLengthLimit = maxRequestBytes);

@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package clearshore;
+
+import "google/protobuf/empty.proto";
+import "common.proto";
+
+option java_package = "com.clearshore.data.generated";
+option java_outer_classname = "CountryProto";
+option csharp_namespace = "GrpcRepositories.Generated";
+
+// Stores country deployments. The rows come from the seed, so there is no create or delete.
+service CountryData {
+  rpc GetMany (google.protobuf.Empty) returns (CountryDeploymentList);
+
+  // Replaces all the data, so repeating it is safe. NOT_FOUND = id does not exist (source_request_id)
+  rpc Update (UpdateCountryDeploymentRequest) returns (CountryDeployment);
+}
+
+message CountryDeployment {
+  int32 id = 1;
+  string country_code = 2;
+  LocalizedText name = 3;
+  double kilometers_of_mesh = 4;
+  int32 number_of_devices = 5;
+  // Not set = the country has no photo.
+  optional string photo_stored_file_name = 6;
+  // All three languages empty = no info text.
+  LocalizedText info = 7;
+}
+
+message CountryDeploymentList {
+  repeated CountryDeployment items = 1;
+}
+
+// Full new data of one deployment. The photo is already saved through FileData.Save.
+message UpdateCountryDeploymentRequest {
+  int32 id = 1;
+  double kilometers_of_mesh = 2;
+  int32 number_of_devices = 3;
+  // Not set = no photo after the update.
+  optional string photo_stored_file_name = 4;
+  // All three languages empty = no info text.
+  LocalizedText info = 5;
+}

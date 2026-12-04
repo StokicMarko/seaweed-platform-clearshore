@@ -57,7 +57,7 @@
                         <th scope="col">Requested by</th>
                         <th scope="col">Created at</th>
                         <th scope="col">Status</th>
-                        <th scope="col">Details</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
 
@@ -81,10 +81,10 @@
                             </td>
 
                             <td>
-                                <a href="@($"change-requests/{request.Id}")"
-                                   aria-label="@($"View request {request.Id}")">
-                                    Details
-                                </a>
+                                <TableActions>
+                                    <DetailsButton Href="@($"change-requests/{request.Id}")"
+                                                   Label="@($"request {request.Id}")" />
+                                </TableActions>
                             </td>
                         </tr>
                     }

@@ -33,23 +33,9 @@ public class ChangeRequestSubmitter(
         catch
         {
             // The request was not saved, so the stored files would be left behind. Remove them.
-            await TryDeleteFilesAsync(storedFileNames);
+            // If the cleanup fails too, the original error is kept (most useful).
+            await fileRepository.TryDeleteAllAsync(storedFileNames);
             throw;
-        }
-    }
-
-    // If the cleanup fails too, we keep the original error (most usefull)
-    private async Task TryDeleteFilesAsync(IEnumerable<string> storedFileNames)
-    {
-        foreach (string storedFileName in storedFileNames)
-        {
-            try
-            {
-                await fileRepository.DeleteAsync(storedFileName);
-            }
-            catch (DataAccessException)
-            {
-            }
         }
     }
 }
