@@ -52,7 +52,7 @@ public class MediaResubmitTests
             new FakeCurrentUser());
 
         return new MediaResubmitService(
-            myRequests, _mine, new FakeTechnologyRepository(), _files,
+            new ReturnedRequestGuard(myRequests), _mine, new FakeTechnologyRepository(), _files,
             new MediaFileValidator(Options.Create(options)));
     }
 

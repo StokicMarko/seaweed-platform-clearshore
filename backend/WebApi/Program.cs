@@ -47,6 +47,8 @@ builder.Services.AddScoped<IChangeRequestApplierRegistry, ChangeRequestApplierRe
 builder.Services.AddScoped<IChangeRequestReviewService, ChangeRequestReviewService>();
 // A staff member's own requests.
 builder.Services.AddScoped<IMyRequestsService, MyRequestsService>();
+// The checks every resubmit shares (UC08 and later News / Country).
+builder.Services.AddScoped<IReturnedRequestGuard, ReturnedRequestGuard>();
 // Edit and resubmit a returned media request (UC08).
 builder.Services.AddScoped<IMediaResubmitService, MediaResubmitService>();
 
