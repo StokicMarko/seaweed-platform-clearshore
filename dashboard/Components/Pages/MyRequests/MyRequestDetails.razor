@@ -69,17 +69,8 @@ else if (request is not null)
         </CardBody>
     </Card>
 
-    @if (IsMedia)
-    {
-        <MediaRequestView Request="@request"
-                          FileUrl="MyRequestsReader.GetFileUrl" />
-    }
-    else
-    {
-        <StatusMessage Title="Details view unavailable.">
-            <p class="mb-0">A details view for @request.TargetType has not been added yet.</p>
-        </StatusMessage>
-    }
+    <RequestTargetView Request="@request"
+                       FileUrl="MyRequestsReader.GetFileUrl" />
 }
 
 @code {
@@ -93,9 +84,6 @@ else if (request is not null)
     private bool IsPending =>
         request is not null &&
         string.Equals(request.Status, "Pending", StringComparison.OrdinalIgnoreCase);
-
-    private bool IsMedia =>
-        request is not null && MyRequestRules.IsMedia(request);
 
     private bool CanEdit =>
         request is not null && MyRequestRules.CanEdit(request);

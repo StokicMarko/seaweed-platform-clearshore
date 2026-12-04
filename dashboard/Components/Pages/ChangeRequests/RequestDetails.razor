@@ -72,23 +72,8 @@
             </dl>
         </section>
 
-        @if (string.Equals(
-            request.TargetType,
-            "Media",
-            StringComparison.OrdinalIgnoreCase))
-        {
-            <MediaRequestView Request="@request"
-                              FileUrl="ReviewService.GetFileUrl" />
-        }
-        else
-        {
-            <StatusMessage Title="Target-specific view unavailable.">
-                <p>
-                    A details view for @request.TargetType
-                    has not been added yet.
-                </p>
-            </StatusMessage>
-        }
+        <RequestTargetView Request="@request"
+                           FileUrl="ReviewService.GetFileUrl" />
 
         <section aria-labelledby="review-actions-heading">
             <h2 id="review-actions-heading">Review actions</h2>
