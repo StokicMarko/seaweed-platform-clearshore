@@ -21,7 +21,8 @@ else
     private static readonly Dictionary<string, Type> ViewsByTarget =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ["Media"] = typeof(MediaRequestView)
+            ["Media"] = typeof(MediaRequestView),
+            ["News"] = typeof(NewsRequestView)
         };
 
     private Type? ViewType =>
