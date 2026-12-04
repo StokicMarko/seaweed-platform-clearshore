@@ -10,8 +10,5 @@ public interface IMediaReader
         int id,
         CancellationToken cancellationToken = default);
 
-    Task<List<OpenMediaRequestDto>> GetOpenRequestsAsync(
-        CancellationToken cancellationToken = default);
-
     string GetFileUrl(MediaDto media);
 }
