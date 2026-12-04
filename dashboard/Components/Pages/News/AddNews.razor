@@ -83,11 +83,7 @@
 
                 <ActionButton Type="submit"
                               Disabled="@(uploading || loading || savedRequest is not null)">
-                    @(uploading
-                        ? "Uploading..."
-                        : savedRequest is not null
-                            ? "Submitted for approval"
-                            : "Submit change request")
+                    Submit
                 </ActionButton>
             </div>
 
