@@ -10,12 +10,35 @@ option java_package = "com.clearshore.data.generated";
 option java_outer_classname = "NewsProto";
 option csharp_namespace = "GrpcRepositories.Generated";
 
-// Stores news items. Files are saved through FileData.Save before Create.
+// Stores news items. Files are saved through FileData.Save before Create or Update.
 service NewsData {
   rpc GetMany (google.protobuf.Empty) returns (NewsList); //which in use
 
   // Repeating a source_request_id returns the existing item.
   rpc Create (CreateNewsRequest) returns (NewsItem); //APPROVAL
+
+  // NOT_FOUND = id does not exist.
+  rpc GetSingle (NewsId) returns (NewsItem);
+
+  // Replaces title, text and files, so repeating it is safe. NOT_FOUND = id does not exist.
+  // The stored files that are no longer used are deleted by the .NET server, not here.
+  rpc Update (UpdateNewsRequest) returns (NewsItem); //APPROVAL (edit)
+
+  // Deleting an id that does not exist is not an error, so repeating it is safe.
+  // Only the row and its file names go; the files themselves are deleted by the .NET server.
+  rpc Delete (NewsId) returns (google.protobuf.Empty); //APPROVAL (delete)
+}
+
+message NewsId {
+  int32 id = 1;
+}
+
+// Full new data of one news item. The files are already saved through FileData.Save.
+message UpdateNewsRequest {
+  int32 id = 1;
+  LocalizedText title = 2;
+  LocalizedText text = 3;
+  repeated MediaFile files = 4; //0 to many, replaces the old list
 }
 
 message MediaFile {

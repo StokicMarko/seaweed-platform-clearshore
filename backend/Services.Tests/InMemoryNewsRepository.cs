@@ -58,4 +58,10 @@ public class InMemoryNewsRepository : INewsRepository
         _bySourceRequest[sourceRequestId] = created;
         return Task.FromResult(created);
     }
+        // Not built yet (#227). A test that calls one by mistake fails loudly.
+        public Task<NewsItem> GetSingleAsync(int id) => throw new NotImplementedException();
+
+        public Task<NewsItem> UpdateAsync(int id, NewsSubmission news) => throw new NotImplementedException();
+
+        public Task DeleteAsync(int id) => throw new NotImplementedException();
 }
