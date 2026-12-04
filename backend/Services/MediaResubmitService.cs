@@ -7,7 +7,7 @@ namespace Services;
 // Business rules: Resubmitting a returned media request.
 // It does not run the open request check: the returned request itself is the item's open request, so it would block its own resubmit.
 public class MediaResubmitService(
-    IMyRequestsService myRequestsService,
+    IReturnedRequestGuard returnedRequestGuard,      // own request, Returned, target type
     IMyRequestsRepository myRequestsRepository,      // saves the update (gRPC)
     ITechnologyRepository technologyRepository,
     IFileRepository fileRepository,
@@ -16,9 +16,8 @@ public class MediaResubmitService(
     public async Task<ChangeRequest> ResubmitAsync(
         int id, UpdateMediaCommand command, CancellationToken cancellationToken)
     {
-        // Is it my request, and may it be edited?
-        ChangeRequest request = await myRequestsService.GetSingleAsync(id);
-        RequireReturnedMedia(request);
+        // Is it my request, may it be edited, and is it a media request?
+        ChangeRequest request = await returnedRequestGuard.GetEditableAsync(id, ChangeTarget.Media);
 
         // The data proposed last time. (if the file is kept)
         MediaSubmission previous = ChangeRequestPayload.Read<MediaSubmission>(request);
@@ -83,23 +82,5 @@ public class MediaResubmitService(
         }
 
         return saved;
-    }
-
-    private static void RequireReturnedMedia(ChangeRequest request)
-    {
-        if (request.Status != ChangeStatus.Returned)
-        {
-            throw new ValidationFailedException(["Only a returned request can be edited."]);
-        }
-
-        if (request.Type == ChangeType.Delete)
-        {
-            throw new ValidationFailedException(["A delete request has nothing to edit."]);
-        }
-
-        if (request.TargetType != ChangeTarget.Media)
-        {
-            throw new ValidationFailedException(["Only a media request can be edited here."]);
-        }
     }
 }
