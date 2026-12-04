@@ -19,4 +19,10 @@ public class NewsGrpcRepository(Generated.NewsData.NewsDataClient client) : INew
             Generated.NewsItem reply = await client.CreateAsync(NewsMapper.ToCreateRequest(news, sourceRequestId));
             return NewsMapper.ToEntity(reply);
         });
+    // Shapes only. The real calls come with the manage news issues.
+    public Task<NewsItem> GetSingleAsync(int id) => throw new NotImplementedException();
+
+    public Task<NewsItem> UpdateAsync(int id, NewsSubmission news) => throw new NotImplementedException();
+
+    public Task DeleteAsync(int id) => throw new NotImplementedException();
 }
