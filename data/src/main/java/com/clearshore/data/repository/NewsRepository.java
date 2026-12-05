@@ -15,4 +15,9 @@ public interface NewsRepository extends JpaRepository<NewsItem, Integer> {
 
   @EntityGraph(attributePaths = "files")
   Optional<NewsItem> findBySourceRequestId(int sourceRequestId);
+
+  // The files are loaded too: update replaces them and the mapper reads them after the transaction.
+  @Override
+  @EntityGraph(attributePaths = "files")
+  Optional<NewsItem> findById(Integer id);
 }
