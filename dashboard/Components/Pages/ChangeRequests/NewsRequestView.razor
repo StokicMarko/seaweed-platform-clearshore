@@ -1,0 +1,119 @@
+@using System.Text.Json
+@using ApiContracts.ChangeRequests
+@using ApiContracts.News
+
+<section aria-labelledby="news-request-heading">
+    <h2 id="news-request-heading" class="h3">Proposed news</h2>
+
+    @if (payloadError is not null)
+    {
+        <StatusMessage IsError="true"
+                       Title="The proposed news data could not be displayed.">
+            <p>@payloadError</p>
+        </StatusMessage>
+    }
+    else if (payload is not null)
+    {
+        <Card>
+            <Accordion MultipleOpen="true">
+                <AccordionItem Title="English" Expanded="true">
+                    @LanguageText(payload.Title.En, payload.Text.En)
+                </AccordionItem>
+
+                <AccordionItem Title="Español" Expanded="true">
+                    @LanguageText(payload.Title.Es, payload.Text.Es)
+                </AccordionItem>
+
+                <AccordionItem Title="Français" Expanded="true">
+                    @LanguageText(payload.Title.Fr, payload.Text.Fr)
+                </AccordionItem>
+
+                <AccordionItem Title="@FilesTitle" Expanded="true">
+                    @if (payload.Files.Count == 0)
+                    {
+                        <p class="mb-0">No files.</p>
+                    }
+
+                    @foreach (NewsPayloadFileDto file in payload.Files)
+                    {
+                        <div class="news-file">
+                            <dl class="row">
+                                <dt class="col-sm-4">Original file name</dt>
+                                <dd class="col-sm-8">@file.OriginalFileName</dd>
+
+                                <dt class="col-sm-4">Content type</dt>
+                                <dd class="col-sm-8">@file.ContentType</dd>
+                            </dl>
+
+                            <MediaFilePreview Url="@FileUrl(Request.Id, file.StoredFileName)"
+                                              ContentType="@file.ContentType"
+                                              FileName="@file.OriginalFileName" />
+                        </div>
+                    }
+                </AccordionItem>
+            </Accordion>
+        </Card>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public ChangeRequestDetailDto Request { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Func<int, string, string> FileUrl { get; set; } = default!;
+
+    private static readonly JsonSerializerOptions JsonOptions =
+        new(JsonSerializerDefaults.Web);
+
+    private NewsPayloadDto? payload;
+    private string? payloadError;
+
+    private string FilesTitle => $"Files ({payload?.Files.Count ?? 0})";
+
+    protected override void OnParametersSet()
+    {
+        payload = null;
+        payloadError = null;
+
+        if (!string.Equals(
+                Request.Type,
+                "Create",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            payloadError = "Only requests that add news can be shown for now.";
+            return;
+        }
+
+        if (Request.Payload is not JsonElement json ||
+            json.ValueKind != JsonValueKind.Object)
+        {
+            payloadError = "The request has no valid news payload.";
+            return;
+        }
+
+        try
+        {
+            payload = json.Deserialize<NewsPayloadDto>(JsonOptions);
+
+            if (payload?.Files is null)
+            {
+                payload = null;
+                payloadError = "The news payload is missing required data.";
+            }
+        }
+        catch (JsonException)
+        {
+            payloadError = "The news payload does not match NewsPayloadDto.";
+        }
+    }
+
+    private static RenderFragment LanguageText(string title, string text) =>
+        @<dl class="mb-0">
+            <dt>Title</dt>
+            <dd>@title</dd>
+
+            <dt>News text</dt>
+            <dd class="mb-0" style="white-space: pre-wrap;">@text</dd>
+        </dl>;
+}
