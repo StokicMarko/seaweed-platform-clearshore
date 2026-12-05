@@ -14,6 +14,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "news_item")
@@ -67,6 +69,39 @@ public class NewsItem {
       throw new IllegalArgumentException("A news file needs a stored file name");
     }
     files.add(new MediaFile(originalFileName, storedFileName, contentType, this));
+  }
+
+  // Replaces the data and the file list. The files given are the ones to keep plus the new ones.
+  // A file that is already linked stays as it is (its stored name is unique), a missing one loses its link,
+  // and a new one gets a link. The stored files are deleted by the .NET server, not here.
+  public void update(String titleEn, String titleEs, String titleFr,
+      String textEn, String textEs, String textFr,
+      List<String[]> newFiles) { // each entry: {originalFileName, storedFileName, contentType}
+    Set<String> wanted = new HashSet<>();
+    for (String[] file : newFiles) {
+      if (file[1] == null || file[1].isBlank()) {
+        throw new IllegalArgumentException("A news file needs a stored file name");
+      }
+      if (!wanted.add(file[1])) {
+        throw new IllegalArgumentException("A news file is listed twice: " + file[1]);
+      }
+    }
+    this.titleEn = titleEn;
+    this.titleEs = titleEs;
+    this.titleFr = titleFr;
+    this.textEn = textEn;
+    this.textEs = textEs;
+    this.textFr = textFr;
+    this.updatedAt = Instant.now();
+
+    files.removeIf(f -> !wanted.contains(f.getStoredFileName()));
+    Set<String> kept = new HashSet<>();
+    files.forEach(f -> kept.add(f.getStoredFileName()));
+    for (String[] file : newFiles) {
+      if (!kept.contains(file[1])) {
+        addFile(file[0], file[1], file[2]);
+      }
+    }
   }
 
   public int getId() {
