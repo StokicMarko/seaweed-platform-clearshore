@@ -152,4 +152,202 @@ class NewsGrpcServiceTest {
     assertEquals(1, out.value.getItemsCount());
     assertEquals("a.png", out.value.getItems(0).getFiles(0).getOriginalFileName());
   }
+  private static NewsProto.UpdateNewsRequest.Builder updateRequest() {
+    return NewsProto.UpdateNewsRequest.newBuilder()
+        .setId(5)
+        .setTitle(text("New title"))
+        .setText(text("New body"));
+  }
+
+  @Test
+  void getSingleReturnsTheItem() {
+    when(news.findById(5)).thenReturn(Optional.of(item()));
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.getSingle(NewsProto.NewsId.newBuilder().setId(5).build(), out);
+
+    assertNull(out.error);
+    assertEquals("Launch", out.value.getTitle().getEn());
+    assertEquals(1, out.value.getFilesCount());
+  }
+
+  @Test
+  void getSingleGivesNotFoundForAMissingId() {
+    when(news.findById(5)).thenReturn(Optional.empty());
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.getSingle(NewsProto.NewsId.newBuilder().setId(5).build(), out);
+
+    assertEquals(Status.Code.NOT_FOUND, out.code());
+  }
+
+  @Test
+  void updateReplacesTitleTextAndFiles() {
+    when(news.findById(5)).thenReturn(Optional.of(item()));
+    when(news.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.update(updateRequest()
+        .addFiles(file("b.mp4", "bbb-b.mp4", "video/mp4"))
+        .build(), out);
+
+    assertNull(out.error);
+    assertEquals("New title", out.value.getTitle().getEn());
+    assertEquals("New body", out.value.getText().getFr());
+    assertEquals(1, out.value.getFilesCount());
+    assertEquals("bbb-b.mp4", out.value.getFiles(0).getStoredFileName());
+    verify(news).saveAndFlush(any());
+  }
+
+  @Test
+  void updateKeepsTheKeptFilesAndAddsTheNewOnes() {
+    when(news.findById(5)).thenReturn(Optional.of(item()));
+    when(news.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.update(updateRequest()
+        .addFiles(file("a.png", "aaa-a.png", "image/png"))
+        .addFiles(file("b.mp4", "bbb-b.mp4", "video/mp4"))
+        .build(), out);
+
+    assertNull(out.error);
+    assertEquals(2, out.value.getFilesCount());
+    assertEquals("aaa-a.png", out.value.getFiles(0).getStoredFileName());
+    assertEquals("bbb-b.mp4", out.value.getFiles(1).getStoredFileName());
+  }
+
+  @Test
+  void updateWithNoFilesRemovesAllFileLinks() {
+    when(news.findById(5)).thenReturn(Optional.of(item()));
+    when(news.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.update(updateRequest().build(), out);
+
+    assertNull(out.error);
+    assertEquals(0, out.value.getFilesCount());
+  }
+
+  @Test
+  void repeatedUpdateGivesTheSameResult() {
+    NewsItem stored = item();
+    when(news.findById(5)).thenReturn(Optional.of(stored));
+    when(news.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
+    NewsProto.UpdateNewsRequest request = updateRequest()
+        .addFiles(file("b.mp4", "bbb-b.mp4", "video/mp4")).build();
+    Recorder<NewsProto.NewsItem> first = new Recorder<>();
+    Recorder<NewsProto.NewsItem> second = new Recorder<>();
+
+    service.update(request, first);
+    service.update(request, second);
+
+    assertNull(second.error);
+    assertEquals(first.value.getTitle(), second.value.getTitle());
+    assertEquals(first.value.getFilesList(), second.value.getFilesList());
+  }
+
+  @Test
+  void updateGivesNotFoundForAMissingId() {
+    when(news.findById(5)).thenReturn(Optional.empty());
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.update(updateRequest().build(), out);
+
+    assertEquals(Status.Code.NOT_FOUND, out.code());
+    verify(news, never()).saveAndFlush(any());
+  }
+
+  @Test
+  void updateRejectsAMissingTitle() {
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.update(NewsProto.UpdateNewsRequest.newBuilder()
+        .setId(5).setText(text("Body")).build(), out);
+
+    assertEquals(Status.Code.INVALID_ARGUMENT, out.code());
+    verify(news, never()).saveAndFlush(any());
+  }
+
+  @Test
+  void updateRejectsAFileWithoutStoredNameAndChangesNothing() {
+    NewsItem stored = item();
+    when(news.findById(5)).thenReturn(Optional.of(stored));
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.update(updateRequest().addFiles(file("a.png", "", "image/png")).build(), out);
+
+    assertEquals(Status.Code.INVALID_ARGUMENT, out.code());
+    assertEquals("Launch", stored.getTitleEn());
+    assertEquals(1, stored.getFiles().size());
+    verify(news, never()).saveAndFlush(any());
+  }
+
+  @Test
+  void deleteRemovesTheItem() {
+    NewsItem stored = item();
+    when(news.findById(5)).thenReturn(Optional.of(stored));
+    Recorder<Empty> out = new Recorder<>();
+
+    service.delete(NewsProto.NewsId.newBuilder().setId(5).build(), out);
+
+    assertNull(out.error);
+    assertTrue(out.completed);
+    verify(news).delete(stored);
+  }
+
+  @Test
+  void deleteOfAMissingIdIsNotAnError() {
+    when(news.findById(5)).thenReturn(Optional.empty());
+    Recorder<Empty> out = new Recorder<>();
+
+    service.delete(NewsProto.NewsId.newBuilder().setId(5).build(), out);
+
+    assertNull(out.error);
+    assertTrue(out.completed);
+    verify(news, never()).delete(any());
+  }
+
+  @Test
+  void deleteReportsInternalWhenTheStoreFails() {
+    when(news.findById(5)).thenReturn(Optional.of(item()));
+    org.mockito.Mockito.doThrow(new RuntimeException("db down")).when(news).delete(any());
+    Recorder<Empty> out = new Recorder<>();
+
+    service.delete(NewsProto.NewsId.newBuilder().setId(5).build(), out);
+
+    assertEquals(Status.Code.INTERNAL, out.code());
+  }
+
+  @Test
+  void updateRejectsTheSameStoredFileTwice() {
+    NewsItem stored = item();
+    when(news.findById(5)).thenReturn(Optional.of(stored));
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.update(updateRequest()
+        .addFiles(file("b.mp4", "bbb-b.mp4", "video/mp4"))
+        .addFiles(file("b.mp4", "bbb-b.mp4", "video/mp4"))
+        .build(), out);
+
+    assertEquals(Status.Code.INVALID_ARGUMENT, out.code());
+    verify(news, never()).saveAndFlush(any());
+  }
+
+  @Test
+  void updateKeepsTheExistingLinkOfAKeptFile() {
+    NewsItem stored = item();
+    var keptLink = stored.getFiles().get(0);
+    when(news.findById(5)).thenReturn(Optional.of(stored));
+    when(news.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
+    Recorder<NewsProto.NewsItem> out = new Recorder<>();
+
+    service.update(updateRequest()
+        .addFiles(file("a.png", "aaa-a.png", "image/png"))
+        .addFiles(file("b.mp4", "bbb-b.mp4", "video/mp4"))
+        .build(), out);
+
+    assertNull(out.error);
+    assertTrue(stored.getFiles().get(0) == keptLink);
+    assertEquals(2, stored.getFiles().size());
+  }
 }
