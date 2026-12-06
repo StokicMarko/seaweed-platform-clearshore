@@ -13,7 +13,7 @@ option csharp_namespace = "GrpcRepositories.Generated";
 service CountryData {
   rpc GetMany (google.protobuf.Empty) returns (CountryDeploymentList);
 
-  // Replaces all the data, so repeating it is safe. NOT_FOUND = id does not exist (source_request_id)
+  // Replaces all the data, so repeating it is safe.
   rpc Update (UpdateCountryDeploymentRequest) returns (CountryDeployment);
 }
 
