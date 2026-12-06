@@ -11,25 +11,10 @@ public class HttpMediaService(HttpClient http)
 {
     public async Task<List<MediaDto>> GetManyAsync()
     {
-        
         return await http.GetFromJsonAsync<List<MediaDto>>(
             "api/media") ?? new();
-        
-        
-    }
-    public async Task<List<OpenMediaRequestDto>> GetOpenRequestsAsync(
-        CancellationToken cancellationToken = default)
-    {
-        List<OpenMediaRequestDto>? requests =
-            await http.GetFromJsonAsync<List<OpenMediaRequestDto>>(
-                "api/media/open-requests",
-                cancellationToken);
-
-        return requests ?? throw new InvalidOperationException(
-            "The server returned an empty open-request response.");
     }
 
-    // Retrieve the existing media item for the Edit page.
     public async Task<MediaDto> GetSingleAsync(
         int id,
         CancellationToken cancellationToken = default)
@@ -98,7 +83,9 @@ public class HttpMediaService(HttpClient http)
             multipart,
             cancellationToken);
 
-        return await SubmissionResponseReader.ReadAsync(response, cancellationToken);
+        return await SubmissionResponseReader.ReadAsync(
+            response,
+            cancellationToken);
     }
 
     public async Task<MediaSubmissionResult> UpdateMediaAsync(
@@ -108,7 +95,7 @@ public class HttpMediaService(HttpClient http)
         long maximumFileBytes,
         CancellationToken cancellationToken = default)
     {
-        // No file means "keep the current file": the form is sent without a File part.
+        // No file means keep the current file.
         await using Stream? stream = file?.OpenReadStream(
             maximumFileBytes,
             cancellationToken);
@@ -121,7 +108,9 @@ public class HttpMediaService(HttpClient http)
             multipart,
             cancellationToken);
 
-        return await SubmissionResponseReader.ReadAsync(response, cancellationToken);
+        return await SubmissionResponseReader.ReadAsync(
+            response,
+            cancellationToken);
     }
 
     public async Task<MediaSubmissionResult> RequestDeleteAsync(
@@ -132,6 +121,8 @@ public class HttpMediaService(HttpClient http)
             $"api/media/{id}",
             cancellationToken);
 
-        return await SubmissionResponseReader.ReadAsync(response, cancellationToken);
+        return await SubmissionResponseReader.ReadAsync(
+            response,
+            cancellationToken);
     }
 }

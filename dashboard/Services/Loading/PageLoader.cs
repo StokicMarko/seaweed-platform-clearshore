@@ -18,6 +18,8 @@ public sealed class PageLoader<T> : IDisposable where T : class
 
     public string? ErrorMessage { get; private set; }
 
+    public HttpStatusCode? ErrorStatusCode { get; private set; }
+
     public int Version { get; private set; }
 
     public async Task<bool> LoadAsync(
@@ -28,7 +30,6 @@ public sealed class PageLoader<T> : IDisposable where T : class
 
         int version = ++Version;
 
-        // A new load replaces the previous one.
         activeLoad?.Cancel();
 
         var cancellation = new CancellationTokenSource();
@@ -36,6 +37,7 @@ public sealed class PageLoader<T> : IDisposable where T : class
 
         Data = null;
         ErrorMessage = null;
+        ErrorStatusCode = null;
         IsLoading = true;
 
         try
@@ -65,7 +67,12 @@ public sealed class PageLoader<T> : IDisposable where T : class
         {
             if (IsCurrent(version, cancellation))
             {
-                ErrorMessage = GetErrorMessage(exception, failureMessage);
+                ErrorStatusCode =
+                    (exception as HttpRequestException)?.StatusCode;
+
+                ErrorMessage = GetErrorMessage(
+                    exception,
+                    failureMessage);
             }
 
             return false;

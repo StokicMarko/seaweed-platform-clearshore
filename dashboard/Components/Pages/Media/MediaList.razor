@@ -4,6 +4,7 @@
 @using Dashboard.Services.Loading
 @using Dashboard.Services.Media
 @inject IMediaReader MediaReader
+@inject IMediaChangeReader MediaChangeReader
 @implements IDisposable
 
 <PageTitle>Manage media</PageTitle>
@@ -21,17 +22,23 @@
     </Actions>
 </PageHeading>
 
-<p>The media published on the website. Changes and deletions are sent to the Main Admin for approval.</p>
+<p>
+    The media published on the website. Changes and deletions
+    are sent to the Main Admin for approval.
+</p>
 
 @if (mediaLoader.ErrorMessage is not null)
 {
-    <StatusMessage IsError="true" Title="The media could not be loaded.">
+    <StatusMessage IsError="true"
+                   Title="The media could not be loaded.">
         <p class="mb-0">@mediaLoader.ErrorMessage</p>
     </StatusMessage>
 }
 else if (media is null)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">Loading the media...</Alert>
+    <Alert BackgroundColor="TablerColor.Info" role="status">
+        Loading the media...
+    </Alert>
 }
 else
 {
@@ -57,7 +64,9 @@ else
     @if (media.Count == 0)
     {
         <StatusMessage Title="No media published yet.">
-            <p class="mb-0">Media appears here once the Main Admin approves it.</p>
+            <p class="mb-0">
+                Media appears here once the Main Admin approves it.
+            </p>
         </StatusMessage>
     }
     else
@@ -75,7 +84,9 @@ else
                             <th scope="col">Type</th>
                             <th scope="col">File</th>
                             <th scope="col">Published</th>
-                            <th scope="col"><span class="visually-hidden">Actions</span></th>
+                            <th scope="col">
+                                <span class="visually-hidden">Actions</span>
+                            </th>
                         </tr>
                     </thead>
 
@@ -92,7 +103,9 @@ else
                                     <div class="d-flex flex-wrap gap-1">
                                         @foreach (var technology in item.Technologies)
                                         {
-                                            <Badge BadgeType="BadgeType.Light">@technology.Type</Badge>
+                                            <Badge BadgeType="BadgeType.Light">
+                                                @technology.Type
+                                            </Badge>
                                         }
                                     </div>
                                 </td>
@@ -107,12 +120,15 @@ else
                                     </a>
                                 </td>
 
-                                <td class="text-nowrap">@item.PublishedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="text-nowrap">
+                                    @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
+                                </td>
 
                                 <td class="text-end">
-                                    <MediaRequestActions MediaId="@item.Id"
-                                                         Title="@item.Title.En"
-                                                         Requests="@requestLoader.Data" />
+                                    <MediaRequestActions
+                                        MediaId="@item.Id"
+                                        Title="@item.Title.En"
+                                        Requests="@requestLoader.Data" />
                                 </td>
                             </tr>
                         }
@@ -156,8 +172,10 @@ else
         CancellationToken cancellationToken)
     {
         List<OpenMediaRequestDto> requests =
-            await MediaReader.GetOpenRequestsAsync(cancellationToken);
+            await MediaChangeReader.GetOpenRequestsAsync(
+                cancellationToken);
 
+        // Invalid data must not accidentally enable Edit and Delete.
         if (requests.Any(request =>
                 request.MediaId <= 0 ||
                 !IsOpenStatus(request.Status)))
