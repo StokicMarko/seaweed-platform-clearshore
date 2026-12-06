@@ -1,0 +1,14 @@
+<StatusMessage IsError="true" Title="@Title">
+    <p>
+        This @ItemName already has a Pending or Returned change request.
+        Edit and Delete are unavailable until that request is resolved.
+    </p>
+</StatusMessage>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string ItemName { get; set; } = "";
+}

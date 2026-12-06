@@ -1,5 +1,4 @@
 @page "/media/{Id:int}/edit"
-@using System.Net
 @using ApiContracts.ChangeRequests
 @using ApiContracts.Media
 @using ApiContracts.Technology
@@ -30,11 +29,17 @@
         Checking availability and loading media...
     </p>
 }
-else if (loadingErrors.Count > 0)
+else if (pageLoader.IsBlocked)
+{
+    <ChangeBlockedMessage Title="Editing is unavailable."
+                          ItemName="media item" />
+}
+else if (pageLoader.ErrorMessage is string loadingError)
 {
     <StatusMessage IsError="true"
-                   Title="@loadingErrorTitle"
-                   Errors="@loadingErrors" />
+                   Title="The media details could not be loaded.">
+        <p>@loadingError</p>
+    </StatusMessage>
 
     <ActionButton OnClick="LoadAsync"
                   Disabled="@loading">
@@ -73,28 +78,6 @@ else if (media is not null)
                 </p>
             </section>
 
-            @if (errors.Count > 0)
-            {
-                <StatusMessage IsError="true"
-                               Title="Check the following fields:"
-                               Errors="@errors" />
-            }
-
-            @if (savedRequest is not null)
-            {
-                <StatusMessage Title="Submitted for approval">
-                    <p>
-                        Status: <StatusBadge Status="Pending" />
-                        The published media stays unchanged until
-                        the Main Admin approves this request.
-                    </p>
-
-                    <p>
-                        <a href="media">Back to Manage media</a>
-                    </p>
-                </StatusMessage>
-            }
-
             @* Use our validator instead of native required-field popups. *@
             <form @onsubmit="SubmitAsync"
                   @onsubmit:preventDefault
@@ -118,6 +101,28 @@ else if (media is not null)
                 }
 
                 <div class="mt-4">
+                    @if (errors.Count > 0)
+                    {
+                        <StatusMessage IsError="true"
+                                       Title="The submission could not be completed:"
+                                       Errors="@errors" />
+                    }
+
+                    @if (savedRequest is not null)
+                    {
+                        <StatusMessage Title="Submitted for approval">
+                            <p>
+                                Status: <StatusBadge Status="Pending" />
+                                The published media stays unchanged until
+                                the Main Admin approves this request.
+                            </p>
+
+                            <p>
+                                <a href="media">Back to Manage media</a>
+                            </p>
+                        </StatusMessage>
+                    }
+
                     <ActionButton Type="submit"
                                   Disabled="@FormUnavailable">
                         @(submitting
@@ -153,34 +158,6 @@ else if (media is not null)
 
     private int loadVersion => pageLoader.Version;
 
-    private bool blocked =>
-        pageLoader.ErrorStatusCode == HttpStatusCode.Conflict;
-
-    private string loadingErrorTitle =>
-        blocked
-            ? "Editing is unavailable."
-            : "The media details could not be loaded.";
-
-    private List<string> loadingErrors
-    {
-        get
-        {
-            if (blocked)
-            {
-                return new()
-                {
-                    "This media item already has a Pending or Returned " +
-                    "change request. Edit and Delete are unavailable " +
-                    "until that request is resolved."
-                };
-            }
-
-            return pageLoader.ErrorMessage is string message
-                ? new List<string> { message }
-                : new List<string>();
-        }
-    }
-
     private MediaFormData formData = new();
     private List<string> errors = new();
     private Dictionary<string, string> fieldErrors = new();
@@ -191,7 +168,7 @@ else if (media is not null)
 
     private bool FormUnavailable =>
         loading ||
-        blocked ||
+        pageLoader.IsBlocked ||
         submitting ||
         savedRequest is not null ||
         media is null ||
@@ -221,7 +198,7 @@ else if (media is not null)
         bool loaded = await pageLoader.LoadAsync(
             async cancellationToken =>
             {
-                // Refuse blocked items before loading or showing the form.
+                // Check availability before loading or showing the form.
                 await MediaChangeReader.EnsureCanChangeAsync(
                     requestedId,
                     cancellationToken);
@@ -368,7 +345,10 @@ else if (media is not null)
     private void OnFileChanged(IBrowserFile? file)
     {
         selectedFile = file;
+
+        // Clear the previous file error when another file is selected.
         ClearValidation();
+        fieldErrors.Remove("file");
     }
 
     private void ClearValidation()

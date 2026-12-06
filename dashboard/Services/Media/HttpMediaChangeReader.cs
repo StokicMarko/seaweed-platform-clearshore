@@ -2,7 +2,6 @@ using System.Net.Http.Json;
 using ApiContracts.Media;
 using Dashboard.Services;
 
-
 namespace Dashboard.Services.Media;
 
 public sealed class HttpMediaChangeReader(HttpClient http)
@@ -15,7 +14,10 @@ public sealed class HttpMediaChangeReader(HttpClient http)
             "api/media/open-requests",
             cancellationToken);
 
-        await EnsureSuccessAsync(response, cancellationToken);
+        await HttpResponseChecks.EnsureSuccessAsync(
+            response,
+            "The request status could not be checked. Please try again.",
+            cancellationToken);
 
         List<OpenMediaRequestDto>? requests = await response.Content
             .ReadFromJsonAsync<List<OpenMediaRequestDto>>(
@@ -33,33 +35,9 @@ public sealed class HttpMediaChangeReader(HttpClient http)
             $"api/media/{mediaId}/change-availability",
             cancellationToken);
 
-        await EnsureSuccessAsync(response, cancellationToken);
-    }
-
-    private static async Task EnsureSuccessAsync(
-        HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        if (response.IsSuccessStatusCode)
-        {
-            return;
-        }
-
-        List<string> errors = await ApiErrorReader.ReadAsync(
+        await HttpResponseChecks.EnsureSuccessAsync(
             response,
+            "The request status could not be checked. Please try again.",
             cancellationToken);
-
-        string message = string.Join(" ", errors);
-
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            message =
-                "The request status could not be checked. Please try again.";
-        }
-
-        throw new HttpRequestException(
-            message,
-            null,
-            response.StatusCode);
     }
 }

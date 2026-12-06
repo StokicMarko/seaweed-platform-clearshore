@@ -1,5 +1,4 @@
 @page "/media/{Id:int}/delete"
-@using System.Net
 @using ApiContracts.ChangeRequests
 @using ApiContracts.Media
 @using Dashboard.Components.Shared
@@ -23,11 +22,16 @@
         Checking whether this media can be changed...
     </p>
 }
-else if (errorMessage is not null)
+else if (pageLoader.IsBlocked)
+{
+    <ChangeBlockedMessage Title="Deletion is unavailable."
+                          ItemName="media item" />
+}
+else if (pageLoader.ErrorMessage is string loadingError)
 {
     <StatusMessage IsError="true"
-                   Title="@errorTitle">
-        <p>@errorMessage</p>
+                   Title="The media details could not be loaded.">
+        <p>@loadingError</p>
     </StatusMessage>
 
     <ActionButton OnClick="LoadAsync"
@@ -126,21 +130,6 @@ else if (media is not null)
 
     private bool loading => pageLoader.IsLoading;
 
-    private bool blocked =>
-        pageLoader.ErrorStatusCode == HttpStatusCode.Conflict;
-
-    private string errorTitle =>
-        blocked
-            ? "Deletion is unavailable."
-            : "The media details could not be loaded.";
-
-    private string? errorMessage =>
-        blocked
-            ? "This media item already has a Pending or Returned " +
-              "change request. Edit and Delete are unavailable " +
-              "until that request is resolved."
-            : pageLoader.ErrorMessage;
-
     private ChangeRequestDto? savedRequest;
     private List<string> errors = new();
     private bool submitting;
@@ -177,7 +166,7 @@ else if (media is not null)
     {
         if (loading ||
             media is null ||
-            blocked ||
+            pageLoader.IsBlocked ||
             submitting ||
             savedRequest is not null ||
             lifetime.IsCancellationRequested)

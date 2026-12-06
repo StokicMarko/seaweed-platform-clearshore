@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using ApiContracts.ChangeRequests;
 using Dashboard.Models;
+using Dashboard.Services;
 using Dashboard.Services.Media;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -16,7 +17,7 @@ public class HttpMyRequestsService(HttpClient http)
             "api/my-requests",
             cancellationToken);
 
-        await EnsureSuccessAsync(
+        await HttpResponseChecks.EnsureSuccessAsync(
             response,
             "Your requests could not be loaded.",
             cancellationToken);
@@ -34,7 +35,7 @@ public class HttpMyRequestsService(HttpClient http)
             $"api/my-requests/{id}",
             cancellationToken);
 
-        await EnsureSuccessAsync(
+        await HttpResponseChecks.EnsureSuccessAsync(
             response,
             "The request could not be loaded.",
             cancellationToken);
@@ -51,7 +52,8 @@ public class HttpMyRequestsService(HttpClient http)
     {
         return new Uri(
             http.BaseAddress!,
-            $"api/my-requests/{id}/files/{Uri.EscapeDataString(storedFileName)}").ToString();
+            $"api/my-requests/{id}/files/{Uri.EscapeDataString(storedFileName)}")
+            .ToString();
     }
 
     public async Task<MediaSubmissionResult> ResubmitAsync(
@@ -76,27 +78,5 @@ public class HttpMyRequestsService(HttpClient http)
         return await SubmissionResponseReader.ReadAsync(
             response,
             cancellationToken);
-    }
-
-    private static async Task EnsureSuccessAsync(
-        HttpResponseMessage response,
-        string fallbackMessage,
-        CancellationToken cancellationToken)
-    {
-        if (response.IsSuccessStatusCode)
-        {
-            return;
-        }
-
-        List<string> errors = await ApiErrorReader.ReadAsync(
-            response,
-            cancellationToken);
-
-        string message = string.Join(" ", errors);
-
-        throw new HttpRequestException(
-            string.IsNullOrWhiteSpace(message) ? fallbackMessage : message,
-            null,
-            response.StatusCode);
     }
 }
