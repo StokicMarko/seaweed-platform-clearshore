@@ -4,8 +4,11 @@ using RepositoryContracts;
 namespace Services.Tests;
 
 // Fake = a simple stand-in, so tests need no Java or database.
-// Acts like the data server for news: Create returns the existing item for the same source request id
-// (so approving twice is safe).
+// Acts like the data server for news:
+// - Create returns the existing item for the same source request id (so approving twice is safe).
+// - GetSingle returns a copy, like the real server, so a later Update does not change what the caller already read.
+// - GetSingle and Update throw NotFoundException for an id that does not exist.
+// - Delete of an id that does not exist is not an error (so repeating it is safe).
 public class InMemoryNewsRepository : INewsRepository
 {
     private readonly List<NewsItem> _items = [];
@@ -58,10 +61,35 @@ public class InMemoryNewsRepository : INewsRepository
         _bySourceRequest[sourceRequestId] = created;
         return Task.FromResult(created);
     }
-        // Not built yet (#227). A test that calls one by mistake fails loudly.
-        public Task<NewsItem> GetSingleAsync(int id) => throw new NotImplementedException();
 
-        public Task<NewsItem> UpdateAsync(int id, NewsSubmission news) => throw new NotImplementedException();
+    public Task<NewsItem> GetSingleAsync(int id) => Task.FromResult(Copy(Find(id)));
 
-        public Task DeleteAsync(int id) => throw new NotImplementedException();
+    public Task<NewsItem> UpdateAsync(int id, NewsSubmission news)
+    {
+        NewsItem item = Find(id);
+        item.Title = news.Title;
+        item.Text = news.Text;
+        item.Files = [.. news.Files];
+        item.UpdatedAt = DateTimeOffset.UtcNow;
+        return Task.FromResult(Copy(item));
+    }
+
+    public Task DeleteAsync(int id)
+    {
+        _items.RemoveAll(item => item.Id == id);
+        return Task.CompletedTask;
+    }
+
+    private NewsItem Find(int id) =>
+        _items.FirstOrDefault(item => item.Id == id) ?? throw new NotFoundException("News not found.");
+
+    private static NewsItem Copy(NewsItem news) => new()
+    {
+        Id = news.Id,
+        Title = news.Title,
+        Text = news.Text,
+        Files = [.. news.Files],
+        PublishedAt = news.PublishedAt,
+        UpdatedAt = news.UpdatedAt
+    };
 }

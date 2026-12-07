@@ -28,6 +28,19 @@ internal static class NewsMapper
         return request;
     }
 
+    // Full replacement: title, text and the complete file list (kept + new).
+    public static Generated.UpdateNewsRequest ToUpdateRequest(int id, NewsSubmission news)
+    {
+        Generated.UpdateNewsRequest request = new()
+        {
+            Id = id,
+            Title = CommonMapper.ToProto(news.Title),
+            Text = CommonMapper.ToProto(news.Text)
+        };
+        request.Files.AddRange(news.Files.Select(ToProto));
+        return request;
+    }
+
     private static MediaFile ToEntity(Generated.MediaFile file) => new(
         StoredFileName: file.StoredFileName,
         OriginalFileName: file.OriginalFileName,

@@ -93,9 +93,9 @@ public class MediaController(
     
     // Which media items have an open request (pending or returned). The list uses it to show a badge and to block Edit and Delete.
     [HttpGet("open-requests")]
-    public async Task<ActionResult<List<OpenMediaRequestDto>>> GetOpenRequests()
+    public async Task<ActionResult<List<OpenRequestDto>>> GetOpenRequests()
     {
         List<ChangeRequest> requests = await changeService.GetOpenRequestsAsync();
-        return requests.Select(DtoMapper.ToOpenMediaRequestDto).ToList();
+        return requests.Select(DtoMapper.ToOpenRequestDto).ToList();
     }
 }

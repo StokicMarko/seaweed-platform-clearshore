@@ -1,5 +1,6 @@
 @page "/media"
 @using ApiContracts.Media
+@using ApiContracts.ChangeRequests
 @using Dashboard.Components.Shared
 @using Dashboard.Services.Loading
 @using Dashboard.Services.Media
@@ -142,7 +143,7 @@ else
 @code {
     private readonly PageLoader<List<MediaDto>> mediaLoader = new();
 
-    private readonly PageLoader<List<OpenMediaRequestDto>>
+    private readonly PageLoader<List<OpenRequestDto>>
         requestLoader = new();
 
     private List<MediaDto>? media => mediaLoader.Data;
@@ -168,16 +169,16 @@ else
         await Task.WhenAll(mediaTask, requestTask);
     }
 
-    private async Task<List<OpenMediaRequestDto>> LoadOpenRequestsAsync(
+    private async Task<List<OpenRequestDto>> LoadOpenRequestsAsync(
         CancellationToken cancellationToken)
     {
-        List<OpenMediaRequestDto> requests =
+        List<OpenRequestDto> requests =
             await MediaChangeReader.GetOpenRequestsAsync(
                 cancellationToken);
 
         // Invalid data must not accidentally enable Edit and Delete.
         if (requests.Any(request =>
-                request.MediaId <= 0 ||
+                request.ItemId <= 0 ||
                 !IsOpenStatus(request.Status)))
         {
             throw new InvalidOperationException(

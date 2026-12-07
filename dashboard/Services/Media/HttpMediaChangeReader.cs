@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using ApiContracts.Media;
+using ApiContracts.ChangeRequests;
 using Dashboard.Services;
 
 namespace Dashboard.Services.Media;
@@ -7,7 +7,7 @@ namespace Dashboard.Services.Media;
 public sealed class HttpMediaChangeReader(HttpClient http)
     : IMediaChangeReader
 {
-    public async Task<List<OpenMediaRequestDto>> GetOpenRequestsAsync(
+    public async Task<List<OpenRequestDto>> GetOpenRequestsAsync(
         CancellationToken cancellationToken = default)
     {
         using HttpResponseMessage response = await http.GetAsync(
@@ -19,8 +19,8 @@ public sealed class HttpMediaChangeReader(HttpClient http)
             "The request status could not be checked. Please try again.",
             cancellationToken);
 
-        List<OpenMediaRequestDto>? requests = await response.Content
-            .ReadFromJsonAsync<List<OpenMediaRequestDto>>(
+        List<OpenRequestDto>? requests = await response.Content
+            .ReadFromJsonAsync<List<OpenRequestDto>>(
                 cancellationToken: cancellationToken);
 
         return requests ?? throw new InvalidOperationException(

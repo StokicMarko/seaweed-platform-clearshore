@@ -1,4 +1,5 @@
 @using ApiContracts.Media
+@using ApiContracts.ChangeRequests
 
 @if (Requests is null || HasUnknownStatus)
 {
@@ -53,18 +54,18 @@ else
     // Null means the request-status lookup has not succeeded.
     // A non-null list must include both Pending and Returned requests.
     [Parameter]
-    public IReadOnlyList<OpenMediaRequestDto>? Requests { get; set; }
+    public IReadOnlyList<OpenRequestDto>? Requests { get; set; }
 
     private bool HasUnknownStatus =>
         Requests is not null &&
         Requests.Any(request =>
-            request.MediaId == MediaId &&
+            request.ItemId == MediaId &&
             NormalizeOpenStatus(request.Status) is null);
 
     private List<string> GetOpenStatuses()
     {
         return Requests!
-            .Where(request => request.MediaId == MediaId)
+            .Where(request => request.ItemId == MediaId)
             .Select(request => NormalizeOpenStatus(request.Status))
             .Where(status => status is not null)
             .Select(status => status!)

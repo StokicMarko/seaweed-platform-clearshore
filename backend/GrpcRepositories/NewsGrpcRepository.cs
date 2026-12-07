@@ -19,10 +19,27 @@ public class NewsGrpcRepository(Generated.NewsData.NewsDataClient client) : INew
             Generated.NewsItem reply = await client.CreateAsync(NewsMapper.ToCreateRequest(news, sourceRequestId));
             return NewsMapper.ToEntity(reply);
         });
-    // Shapes only. The real calls come with the manage news issues.
-    public Task<NewsItem> GetSingleAsync(int id) => throw new NotImplementedException();
 
-    public Task<NewsItem> UpdateAsync(int id, NewsSubmission news) => throw new NotImplementedException();
+    // NotFoundException when the id does not exist.
+    public Task<NewsItem> GetSingleAsync(int id) =>
+        GrpcCall.RunAsync(async () =>
+        {
+            Generated.NewsItem reply = await client.GetSingleAsync(new Generated.NewsId { Id = id });
+            return NewsMapper.ToEntity(reply);
+        });
 
-    public Task DeleteAsync(int id) => throw new NotImplementedException();
+    // Replaces title, text and the whole file list. Safe to repeat.
+    public Task<NewsItem> UpdateAsync(int id, NewsSubmission news) =>
+        GrpcCall.RunAsync(async () =>
+        {
+            Generated.NewsItem reply = await client.UpdateAsync(NewsMapper.ToUpdateRequest(id, news));
+            return NewsMapper.ToEntity(reply);
+        });
+
+    // Safe to repeat: the data server does not fail for an id that is already gone.
+    public Task DeleteAsync(int id) =>
+        GrpcCall.RunAsync(async () =>
+        {
+            await client.DeleteAsync(new Generated.NewsId { Id = id });
+        });
 }
