@@ -11,7 +11,7 @@ public class UpdateCountryCommand
     public LocalizedText? Info { get; set; }
 
     /// True -->  photo stays. Ignored when new file is sent.
-    /// No file & false --> the country ends up with no photo.
+    /// No file & false -->  no photo.
     public bool KeepPhoto { get; set; }
 
     // The new photo, if one was sent.

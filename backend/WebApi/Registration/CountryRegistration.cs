@@ -20,6 +20,9 @@ public static class CountryRegistration
 
         // UC06: staff submit an edit.
         services.AddScoped<ICountryChangeService, CountryChangeService>();
+        
+        // UC08: staff fix and resubmit a returned country request.
+        services.AddScoped<ICountryResubmitService, CountryResubmitService>();
 
         // UC10: the registry finds this applier by its target type, so the review service is not changed (open-closed).
         services.AddScoped<IChangeRequestApplier, CountryChangeRequestApplier>();

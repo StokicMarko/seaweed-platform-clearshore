@@ -12,7 +12,7 @@ public class CountryChangeService(
     IChangeRequestSubmitter submitter) : ICountryChangeService
 {
     public async Task EnsureCanChangeAsync(int countryId) => await LoadChangeableAsync(countryId);
-
+    
     public async Task<ChangeRequest> SubmitUpdateAsync(
         int countryId, UpdateCountryCommand command, CancellationToken cancellationToken)
     {
@@ -20,21 +20,12 @@ public class CountryChangeService(
         CountryDeployment current = await LoadChangeableAsync(countryId);
 
         ValidationCollector validation = new();
-
-        // The photo must be an image.
-        if (command.Content is not null)
-        {
-            MediaType? type = fileValidator.Check(command.FileName ?? "", command.Length, validation);
-            if (type is not null && type != MediaType.Image)
-            {
-                validation.Add("The photo must be an image.");
-            }
-        }
+        CountrySubmissionRules.CheckNewPhoto(command, fileValidator, validation);
         
-        CountrySubmissionRules.Check(BuildSubmission(command, null, null, null), validation);
+        CountrySubmissionRules.Check(CountrySubmissionRules.Build(command, null, null, null), validation);
         validation.ThrowIfAny();
 
-        // the new photo is stored.
+        // Only nu when everything = valid, the new photo is stored.
         string? newStoredFileName = null;
         if (command.Content is not null)
         {
@@ -43,14 +34,14 @@ public class CountryChangeService(
 
         // New file: all three photo fields. Keep: only the current stored name. Remove: all null.
         CountryDeploymentSubmission submission = newStoredFileName is not null
-            ? BuildSubmission(
+            ? CountrySubmissionRules.Build(
                 command,
                 newStoredFileName,
                 command.FileName,
                 MediaSubmissionRules.ContentTypeOrDefault(command.ContentType))
-            : BuildSubmission(command, command.KeepPhoto ? current.PhotoStoredFileName : null, null, null);
+            : CountrySubmissionRules.Build(command, command.KeepPhoto ? current.PhotoStoredFileName : null, null, null);
 
-        // If saving the request fails, the submitter deletes file (again) -- no orphans
+        // If saving the request fails, the submitter deletes this file again --orphan
         List<string> storedFiles = newStoredFileName is null ? [] : [newStoredFileName];
 
         return await submitter.SubmitAsync(
@@ -64,19 +55,6 @@ public class CountryChangeService(
         await openRequestGuard.EnsureNoOpenRequestAsync(ChangeTarget.CountryDeployment, countryId);
         return current;
     }
-
-    // Form input into payload (chnage req)
-    private static CountryDeploymentSubmission BuildSubmission(
-        UpdateCountryCommand command, string? storedFileName, string? originalFileName, string? contentType) =>
-        new()
-        {
-            KilometersOfMesh = command.KilometersOfMesh,
-            NumberOfDevices = command.NumberOfDevices,
-            Info = command.Info!, //copies how Media does Title!. It may need a change if your submission's Info has a different type.
-            PhotoStoredFileName = storedFileName,
-            PhotoOriginalFileName = originalFileName,
-            PhotoContentType = contentType
-        };
     
     public Task<List<ChangeRequest>> GetOpenRequestsAsync() =>
         openRequestGuard.GetOpenAsync(ChangeTarget.CountryDeployment);
