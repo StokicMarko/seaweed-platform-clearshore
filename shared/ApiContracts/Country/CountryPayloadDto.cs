@@ -8,4 +8,8 @@ public class CountryPayloadDto //hold data, one use
     public required int NumberOfDevices { get; set; }
     public string? PhotoStoredFileName { get; set; }
     public required LocalizedTextDto Info { get; set; }
+    
+    /// Set only when staff uploaded a NEW photo (same names as CountryDeploymentSubmission :p).
+    public string? PhotoOriginalFileName { get; set; }
+    public string? PhotoContentType { get; set; }
 }
