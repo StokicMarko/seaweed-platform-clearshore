@@ -41,6 +41,8 @@ builder.Services.AddScoped<IMediaChangeService, MediaChangeService>();
 builder.Services.AddScoped<IChangeRequestApplier, MediaChangeRequestApplier>();
 // News has its own registration file (appliers, service, repository, size limit filter).
 builder.Services.AddNews(dataServerAddress);
+
+builder.Services.AddCountry(dataServerAddress);
 // The registry receives every applier registered above and finds one by target type.
 builder.Services.AddScoped<IChangeRequestApplierRegistry, ChangeRequestApplierRegistry>();
 // The Main Admin's review work (list, open, approve, decline, return).
