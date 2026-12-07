@@ -2,6 +2,7 @@ using System.Text.Json;
 using ApiContracts;
 using ApiContracts.Technology;
 using ApiContracts.Media;
+using ApiContracts.News;
 using Entities;
 using ApiContracts.ChangeRequests;
 using ApiContracts.Country;
@@ -29,7 +30,25 @@ public static class DtoMapper //translator for Tier 2 to Tier 1
     };
 
     public static LocalizedTextDto ToDto(LocalizedText text) => new(text.En, text.Es, text.Fr);
-    
+
+    /// A published news item. Each file gets a URL that the news controller can serve.
+    public static NewsDto ToDto(NewsItem news) => new()
+    {
+        Id = news.Id,
+        Title = ToDto(news.Title),
+        Text = ToDto(news.Text),
+        Files = news.Files.Select(file => ToDto(news.Id, file)).ToList(),
+        PublishedAt = news.PublishedAt,
+        UpdatedAt = news.UpdatedAt
+    };
+
+    private static NewsFileDto ToDto(int newsId, MediaFile file) => new()
+    {
+        FileName = file.OriginalFileName,
+        ContentType = file.ContentType,
+        FileUrl = $"/api/news/{newsId}/files/{Uri.EscapeDataString(file.StoredFileName)}"
+    };
+
     /// Turns a change request into the DTO the dashboard receives. The enums are sent as text.
     public static ChangeRequestDto ToDto(ChangeRequest request) => new()
     {
@@ -41,7 +60,7 @@ public static class DtoMapper //translator for Tier 2 to Tier 1
         RequestedBy = request.RequestedBy,
         CreatedAt = request.CreatedAt
     };
-    
+
     /// Same as above plus the proposed data - for Admin preview.
     /// The payload is stored as JSON text, so it is passed on as JSON (works for any target type).
     public static ChangeRequestDetailDto ToDetailDto(ChangeRequest request) => new()
@@ -57,11 +76,11 @@ public static class DtoMapper //translator for Tier 2 to Tier 1
             ? null                                                       // a Delete may have no payload
             : JsonSerializer.Deserialize<JsonElement>(request.PayloadJson)   // text -> JSON element
     };
-    
-    /// For the staff list: which media item has an open request and in what state. Nothing else is passed on.
-    public static OpenMediaRequestDto ToOpenMediaRequestDto(ChangeRequest request) => new()
+
+    /// For the staff list: which item (media or news) has an open request and in what state. Nothing else is passed on.
+    public static OpenRequestDto ToOpenRequestDto(ChangeRequest request) => new()
     {
-        MediaId = request.TargetId!.Value,   // never null here: the guard only returns requests that point at an item
+        ItemId = request.TargetId!.Value,   // never null here: the guard only returns requests that point at an item
         Status = request.Status.ToString()
     };
     

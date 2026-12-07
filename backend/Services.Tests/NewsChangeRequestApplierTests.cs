@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Entities;
+using RepositoryContracts;
 using Xunit;
 
 namespace Services.Tests;
@@ -20,7 +21,7 @@ public class NewsChangeRequestApplierTests
         _applier = new NewsChangeRequestApplier(_news, _files);
     }
 
-    // Apply
+    // Apply: create
 
     [Fact]
     public async Task Create_with_no_files_publishes_the_item_and_sends_the_request_id()
@@ -83,15 +84,230 @@ public class NewsChangeRequestApplierTests
         Assert.Empty(_news.Items);
     }
 
-    [Theory]
-    [InlineData(ChangeType.Update)]
-    [InlineData(ChangeType.Delete)]
-    public async Task Only_creating_news_is_supported(ChangeType type)
+    // Apply: update
+
+    [Fact]
+    public async Task Update_keeping_two_files_and_adding_one_publishes_all_three_and_deletes_nothing()
     {
+        NewsItem item = SeedOld("a.png", "b.png");
+        SeedFiles("a.png", "b.png", "c.png");
+
+        await Apply(UpdateRequest(item.Id, Payload("a.png", "b.png", "c.png")));
+
+        Assert.Equal(Title, item.Title);
+        Assert.Equal(Text, item.Text);
+        Assert.Equal(["a.png", "b.png", "c.png"], item.Files.Select(file => file.StoredFileName));
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Update_that_leaves_a_file_out_deletes_only_that_file()
+    {
+        NewsItem item = SeedOld("a.png", "b.png");
+        SeedFiles("a.png", "b.png");
+
+        await Apply(UpdateRequest(item.Id, Payload("a.png")));
+
+        Assert.Equal(["a.png"], item.Files.Select(file => file.StoredFileName));
+        Assert.Equal(["b.png"], _files.DeleteAttempts);
+        Assert.True(_files.Exists("a.png"));
+        Assert.False(_files.Exists("b.png"));
+    }
+
+    [Fact]
+    public async Task Update_replacing_every_file_deletes_all_the_old_ones()
+    {
+        NewsItem item = SeedOld("a.png", "b.png");
+        SeedFiles("a.png", "b.png", "c.png", "d.png");
+
+        await Apply(UpdateRequest(item.Id, Payload("c.png", "d.png")));
+
+        Assert.Equal(["c.png", "d.png"], item.Files.Select(file => file.StoredFileName));
+        Assert.Equal(["a.png", "b.png"], _files.DeleteAttempts);
+        Assert.True(_files.Exists("c.png"));
+        Assert.True(_files.Exists("d.png"));
+    }
+
+    [Fact]
+    public async Task Update_that_removes_every_file_deletes_them_all()
+    {
+        NewsItem item = SeedOld("a.png", "b.png");
+        SeedFiles("a.png", "b.png");
+
+        await Apply(UpdateRequest(item.Id, Payload()));
+
+        Assert.Empty(item.Files);
+        Assert.Equal(["a.png", "b.png"], _files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Update_of_an_item_without_files_changes_the_text_only()
+    {
+        NewsItem item = SeedOld();
+
+        await Apply(UpdateRequest(item.Id, Payload()));
+
+        Assert.Equal(Title, item.Title);
+        Assert.Empty(item.Files);
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Update_twice_deletes_the_dropped_file_only_once()
+    {
+        NewsItem item = SeedOld("a.png", "b.png");
+        SeedFiles("a.png", "b.png");
+        ChangeRequest request = UpdateRequest(item.Id, Payload("a.png"));
+
+        await Apply(request);
+        await Apply(request);
+
+        Assert.Equal(["a.png"], item.Files.Select(file => file.StoredFileName));
+        Assert.Equal(["b.png"], _files.DeleteAttempts);
+        Assert.True(_files.Exists("a.png"));
+    }
+
+    [Fact]
+    public async Task Update_still_succeeds_when_the_dropped_file_cannot_be_deleted()
+    {
+        NewsItem item = SeedOld("a.png", "b.png");
+        SeedFiles("a.png", "b.png");
+        _files.FailOnDelete = true;
+
+        await Apply(UpdateRequest(item.Id, Payload("a.png")));
+
+        Assert.Equal(["a.png"], item.Files.Select(file => file.StoredFileName));
+        Assert.Equal(["b.png"], _files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Update_of_an_unknown_item_gives_not_found_and_deletes_nothing()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() => Apply(UpdateRequest(999, Payload("a.png"))));
+
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Update_without_a_target_id_is_refused()
+    {
+        SeedOld("a.png");
+
         await Assert.ThrowsAsync<ValidationFailedException>(() =>
-            _applier.ApplyAsync(Request(42, Payload(), type), CancellationToken.None));
+            Apply(Request(42, Payload("a.png"), ChangeType.Update, targetId: null)));
+
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{ this is not json")]
+    [InlineData("null")]
+    public async Task Update_with_a_broken_payload_is_refused_and_changes_nothing(string? broken)
+    {
+        NewsItem item = SeedOld("a.png");
+        SeedFiles("a.png");
+
+        await Assert.ThrowsAsync<ValidationFailedException>(() => Apply(UpdateRequest(item.Id, broken)));
+
+        Assert.Equal(new LocalizedText("old en", "old es", "old fr"), item.Title);
+        Assert.Equal(["a.png"], item.Files.Select(file => file.StoredFileName));
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Update_without_a_title_is_refused_and_deletes_nothing()
+    {
+        NewsItem item = SeedOld("a.png");
+        SeedFiles("a.png");
+        string noTitle = JsonSerializer.Serialize(
+            new NewsSubmission { Title = new LocalizedText("", "", ""), Text = Text },
+            ChangeRequestJson.Options);
+
+        await Assert.ThrowsAsync<ValidationFailedException>(() => Apply(UpdateRequest(item.Id, noTitle)));
+
+        Assert.Single(item.Files);
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Update_with_a_missing_files_list_is_refused_so_it_cannot_remove_every_file()
+    {
+        NewsItem item = SeedOld("a.png");
+        SeedFiles("a.png");
+        string filesNull = JsonSerializer.Serialize(
+            new { Title, Text, Files = (List<MediaFile>?)null }, ChangeRequestJson.Options);
+
+        await Assert.ThrowsAsync<ValidationFailedException>(() => Apply(UpdateRequest(item.Id, filesNull)));
+
+        Assert.Single(item.Files);
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    // Apply: delete
+
+    [Fact]
+    public async Task Delete_removes_the_item_and_all_its_files()
+    {
+        NewsItem item = SeedOld("a.png", "b.png", "c.png");
+        SeedFiles("a.png", "b.png", "c.png");
+
+        await Apply(DeleteRequest(item.Id));
 
         Assert.Empty(_news.Items);
+        Assert.Equal(["a.png", "b.png", "c.png"], _files.DeleteAttempts);
+        Assert.False(_files.Exists("a.png"));
+    }
+
+    [Fact]
+    public async Task Delete_of_an_item_without_files_removes_it_and_deletes_no_file()
+    {
+        NewsItem item = SeedOld();
+
+        await Apply(DeleteRequest(item.Id));
+
+        Assert.Empty(_news.Items);
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Delete_twice_does_not_throw_and_deletes_the_files_once()
+    {
+        NewsItem item = SeedOld("a.png");
+        SeedFiles("a.png");
+        ChangeRequest request = DeleteRequest(item.Id);
+
+        await Apply(request);
+        await Apply(request);
+
+        Assert.Empty(_news.Items);
+        Assert.Equal(["a.png"], _files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Delete_of_an_unknown_item_does_not_throw()
+    {
+        await Apply(DeleteRequest(999));
+
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Delete_still_succeeds_when_the_files_cannot_be_deleted()
+    {
+        NewsItem item = SeedOld("a.png", "b.png");
+        _files.FailOnDelete = true;
+
+        await Apply(DeleteRequest(item.Id));
+
+        Assert.Empty(_news.Items);
+        Assert.Equal(["a.png", "b.png"], _files.DeleteAttempts); // one failed delete does not stop the next
+    }
+
+    [Fact]
+    public async Task Delete_without_a_target_id_is_refused()
+    {
+        await Assert.ThrowsAsync<ValidationFailedException>(() => Apply(DeleteRequest(null)));
     }
 
     // Decline cleanup
@@ -152,6 +368,42 @@ public class NewsChangeRequestApplierTests
         Assert.Empty(_files.DeleteAttempts);
     }
 
+    [Fact]
+    public async Task Cleanup_of_an_edit_deletes_only_the_new_files_never_the_published_ones()
+    {
+        NewsItem item = SeedOld("a.png", "b.png");
+        SeedFiles("a.png", "b.png", "c.png");
+
+        await _applier.CleanupAsync(UpdateRequest(item.Id, Payload("a.png", "b.png", "c.png")), CancellationToken.None);
+
+        Assert.Equal(["c.png"], _files.DeleteAttempts);
+        Assert.True(_files.Exists("a.png"));
+        Assert.True(_files.Exists("b.png"));
+    }
+
+    [Fact]
+    public async Task Cleanup_of_an_edit_without_new_files_deletes_nothing()
+    {
+        NewsItem item = SeedOld("a.png", "b.png");
+        SeedFiles("a.png", "b.png");
+
+        await _applier.CleanupAsync(UpdateRequest(item.Id, Payload("a.png")), CancellationToken.None);
+
+        Assert.Empty(_files.DeleteAttempts);
+    }
+
+    [Fact]
+    public async Task Cleanup_of_a_delete_request_deletes_nothing()
+    {
+        NewsItem item = SeedOld("a.png");
+        SeedFiles("a.png");
+
+        await _applier.CleanupAsync(DeleteRequest(item.Id), CancellationToken.None);
+
+        Assert.Empty(_files.DeleteAttempts);
+        Assert.True(_files.Exists("a.png"));
+    }
+
     // Already applied
 
     [Fact]
@@ -185,6 +437,46 @@ public class NewsChangeRequestApplierTests
         Assert.False(await _applier.IsAlreadyAppliedAsync(Request(42, "{ not json"), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task An_edit_that_keeps_published_files_is_not_applied_before_approval_so_it_can_be_declined()
+    {
+        NewsItem item = SeedOld("a.png", "b.png");
+
+        Assert.False(await _applier.IsAlreadyAppliedAsync(
+            UpdateRequest(item.Id, Payload("a.png", "b.png", "c.png")), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task An_edit_is_applied_after_approval()
+    {
+        NewsItem item = SeedOld("a.png");
+        SeedFiles("a.png");
+        ChangeRequest request = UpdateRequest(item.Id, Payload("a.png"));
+
+        await Apply(request);
+
+        Assert.True(await _applier.IsAlreadyAppliedAsync(request, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task An_edit_of_a_missing_item_is_not_applied()
+    {
+        Assert.False(await _applier.IsAlreadyAppliedAsync(UpdateRequest(999, Payload()), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_delete_is_applied_only_when_the_item_is_gone()
+    {
+        NewsItem item = SeedOld("a.png");
+        ChangeRequest request = DeleteRequest(item.Id);
+
+        Assert.False(await _applier.IsAlreadyAppliedAsync(request, CancellationToken.None));
+
+        await Apply(request);
+
+        Assert.True(await _applier.IsAlreadyAppliedAsync(request, CancellationToken.None));
+    }
+
     // Admin preview
 
     [Fact]
@@ -204,13 +496,51 @@ public class NewsChangeRequestApplierTests
         Assert.Empty(_applier.GetFiles(Request(42, "{ not json")));
     }
 
+    [Fact]
+    public void An_edit_lists_the_kept_and_the_new_files()
+    {
+        IReadOnlyList<RequestFile> files = _applier.GetFiles(UpdateRequest(5, Payload("a.png", "c.png")));
+
+        Assert.Equal(["a.png", "c.png"], files.Select(file => file.StoredFileName));
+    }
+
+    [Fact]
+    public void A_delete_lists_no_files()
+    {
+        Assert.Empty(_applier.GetFiles(DeleteRequest(5)));
+    }
+
     // Helpers
 
-    private static ChangeRequest Request(int id, string? payloadJson, ChangeType type = ChangeType.Create) => new()
+    // A published item with OLD texts, published before the request was made.
+    private NewsItem SeedOld(params string[] storedFileNames) => _news.Seed(
+        new LocalizedText("old en", "old es", "old fr"),
+        new LocalizedText("old en", "old es", "old fr"),
+        RequestTime.AddDays(-1),
+        storedFileNames);
+
+    private void SeedFiles(params string[] storedFileNames)
+    {
+        foreach (string name in storedFileNames)
+        {
+            _files.Seed(name);
+        }
+    }
+
+    private Task Apply(ChangeRequest request) => _applier.ApplyAsync(request, CancellationToken.None);
+
+    private static ChangeRequest UpdateRequest(int newsId, string? payload) =>
+        Request(42, payload, ChangeType.Update, newsId);
+
+    private static ChangeRequest DeleteRequest(int? newsId) => Request(42, null, ChangeType.Delete, newsId);
+
+    private static ChangeRequest Request(
+        int id, string? payloadJson, ChangeType type = ChangeType.Create, int? targetId = null) => new()
     {
         Id = id,
         TargetType = ChangeTarget.News,
         Type = type,
+        TargetId = targetId,
         PayloadJson = payloadJson,
         Status = ChangeStatus.Pending,
         RequestedBy = 7,

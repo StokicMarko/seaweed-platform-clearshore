@@ -18,30 +18,11 @@ public class NewsSubmissionService(
         ValidationCollector validation = new();
         LocalizedTextValidator.Required("Title", command.Title, validation);
         LocalizedTextValidator.Required("Text", command.Text, validation);
-        CheckFiles(command.Files, validation);
+        NewsUploads.CheckFiles(command.Files, 0, options.Value.MaxFilesPerNews, fileValidator, validation);
         validation.ThrowIfAny();
 
-        // Save the files one by one; the data server chooses a unique stored name for each.
-        List<string> storedFileNames = [];
-        List<MediaFile> files = [];
-        try
-        {
-            foreach (NewsUploadFile file in command.Files)
-            {
-                string storedFileName = await fileRepository.SaveAsync(file.Content, file.FileName, cancellationToken);
-                storedFileNames.Add(storedFileName);
-                files.Add(new MediaFile(
-                    StoredFileName: storedFileName,
-                    OriginalFileName: file.FileName,
-                    ContentType: MediaSubmissionRules.ContentTypeOrDefault(file.ContentType)));
-            }
-        }
-        catch
-        {
-            // One save failed: remove the files that were already saved, keep the original error.
-            await fileRepository.TryDeleteAllAsync(storedFileNames);
-            throw;
-        }
+        // Saves the files one by one. If one save fails, the files already saved are deleted.
+        List<MediaFile> files = await fileRepository.SaveAllAsync(command.Files, cancellationToken);
 
         NewsSubmission submission = new()
         {
@@ -51,21 +32,8 @@ public class NewsSubmissionService(
         };
 
         // The submitter deletes the stored files if the request cannot be saved.
-        return await submitter.SubmitAsync(ChangeTarget.News, ChangeType.Create, null, submission, storedFileNames);
-    }
-
-    private void CheckFiles(List<NewsUploadFile> files, ValidationCollector validation)
-    {
-        int maxFiles = options.Value.MaxFilesPerNews;
-        if (files.Count > maxFiles)
-        {
-            validation.Add($"A news item can have at most {maxFiles} files.");
-        }
-
-        // Same rules as media: allowed extensions and size.
-        foreach (NewsUploadFile file in files)
-        {
-            fileValidator.Check(file.FileName, file.Length, validation);
-        }
+        return await submitter.SubmitAsync(
+            ChangeTarget.News, ChangeType.Create, null, submission,
+            files.Select(file => file.StoredFileName).ToList());
     }
 }
