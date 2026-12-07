@@ -1,10 +1,10 @@
-using ApiContracts.Media;
+using ApiContracts.ChangeRequests;
 
 namespace Dashboard.Services.Media;
 
 public interface IMediaChangeReader
 {
-    Task<List<OpenMediaRequestDto>> GetOpenRequestsAsync(
+    Task<List<OpenRequestDto>> GetOpenRequestsAsync(
         CancellationToken cancellationToken = default);
 
     Task EnsureCanChangeAsync(
