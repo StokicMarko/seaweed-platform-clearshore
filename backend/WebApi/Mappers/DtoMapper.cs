@@ -99,10 +99,5 @@ public static class DtoMapper //translator for Tier 2 to Tier 1
         
     };
     
-    /// For the country list: which country has an open request and in what state.
-    public static OpenCountryRequestDto ToOpenCountryRequestDto(ChangeRequest request) => new()
-    {
-        ItemId = request.TargetId!.Value, // never null
-        Status = request.Status.ToString()
-    };
+   
 }
