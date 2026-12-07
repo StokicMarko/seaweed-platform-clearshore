@@ -78,9 +78,9 @@ public class CountriesController(
     
     // Which countries have an open request (pending or returned). list uses it to show and block Edit.
     [HttpGet("open-requests")]
-    public async Task<ActionResult<List<OpenCountryRequestDto>>> GetOpenRequests()
+    public async Task<ActionResult<List<OpenRequestDto>>> GetOpenRequests()
     {
         List<ChangeRequest> requests = await changeService.GetOpenRequestsAsync();
-        return requests.Select(DtoMapper.ToOpenCountryRequestDto).ToList();
+        return requests.Select(DtoMapper.ToOpenRequestDto).ToList();
     }
 }
