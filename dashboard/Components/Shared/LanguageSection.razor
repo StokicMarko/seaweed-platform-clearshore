@@ -10,13 +10,13 @@
                    ValueChanged="TitleChanged"
                    Error="@ErrorFor(TextKey)" />
 
-        <FormField Id="@($"description-{Code}")"
-                   Label="Description (optional)"
-                   Required="false"
+        <FormField Id="@($"{DescriptionKey}-{Code}")"
+                   Label="@($"{DescriptionLabel} ({(DescriptionRequired ? "required" : "optional")})")"
+                   Required="DescriptionRequired"
                    Multiline="true"
                    Value="@Description"
                    ValueChanged="DescriptionChanged"
-                   Error="@ErrorFor("description")" />
+                   Error="@ErrorFor(DescriptionKey)" />
     </CardBody>
 </Card>
 
@@ -41,6 +41,15 @@
 
     [Parameter]
     public EventCallback<string> TitleChanged { get; set; }
+
+    [Parameter]
+    public string DescriptionLabel { get; set; } = "Description";
+
+    [Parameter]
+    public bool DescriptionRequired { get; set; }
+
+    [Parameter]
+    public string DescriptionKey { get; set; } = "description";
 
     [Parameter]
     public string Description { get; set; } = "";

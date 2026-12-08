@@ -43,6 +43,8 @@ builder.Services.AddScoped<IChangeRequestApplier, MediaChangeRequestApplier>();
 builder.Services.AddNews(dataServerAddress);
 
 builder.Services.AddCountry(dataServerAddress);
+// Reference adjustments (UC07): repository, service and applier.
+builder.Services.AddReference(dataServerAddress);
 // The registry receives every applier registered above and finds one by target type.
 builder.Services.AddScoped<IChangeRequestApplierRegistry, ChangeRequestApplierRegistry>();
 // The Main Admin's review work (list, open, approve, decline, return).

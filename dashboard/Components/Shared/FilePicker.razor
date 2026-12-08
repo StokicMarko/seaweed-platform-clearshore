@@ -139,15 +139,7 @@
 
         if (Multiple)
         {
-            try
-            {
-                files = args.GetMultipleFiles(MaxFiles);
-            }
-            catch (InvalidOperationException)
-            {
-                files = Array.Empty<IBrowserFile>();
-                selectionError = $"Choose at most {MaxFiles} files.";
-            }
+            files = args.GetMultipleFiles(args.FileCount);
         }
         else
         {
@@ -156,14 +148,23 @@
                 : Array.Empty<IBrowserFile>();
         }
 
-        entries = files
-            .Select(file => new Entry
-            {
-                File = file,
-                Rule = UploadFileCheck.FindRule(file.Name, Rules),
-                Error = UploadFileCheck.Check(file.Name, file.Size, Rules)
-            })
-            .ToList();
+        bool tooManyFiles = Multiple && files.Count > MaxFiles;
+
+        if (tooManyFiles)
+        {
+            selectionError = $"Choose at most {MaxFiles} files.";
+        }
+
+        entries = tooManyFiles
+            ? new List<Entry>()
+            : files
+                .Select(file => new Entry
+                {
+                    File = file,
+                    Rule = UploadFileCheck.FindRule(file.Name, Rules),
+                    Error = UploadFileCheck.Check(file.Name, file.Size, Rules)
+                })
+                .ToList();
 
         await FilesChanged.InvokeAsync(files);
 

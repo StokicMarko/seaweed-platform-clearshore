@@ -1,4 +1,5 @@
 @page "/media/{Id:int}/delete"
+@using Dashboard.Services.ChangeRequests
 @using ApiContracts.ChangeRequests
 @using ApiContracts.Media
 @using Dashboard.Components.Shared
@@ -6,7 +7,7 @@
 @using Dashboard.Services.Loading
 @inject IMediaReader MediaReader
 @inject IMediaWriter MediaWriter
-@inject IMediaChangeReader MediaChangeReader
+@inject IOpenRequestReader OpenRequestReader
 @implements IDisposable
 
 <PageTitle>Delete media</PageTitle>
@@ -150,7 +151,8 @@ else if (media is not null)
             async cancellationToken =>
             {
                 // Check before displaying the deletion confirmation.
-                await MediaChangeReader.EnsureCanChangeAsync(
+                await OpenRequestReader.EnsureCanChangeAsync(
+                    "api/media",
                     requestedId,
                     cancellationToken);
 

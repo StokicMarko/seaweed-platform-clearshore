@@ -1,0 +1,264 @@
+@page "/news/add"
+@using ApiContracts.ChangeRequests
+@using Dashboard.Models
+@using Dashboard.Services.News
+@inject IUploadRulesService UploadRulesService
+@inject INewsWriter NewsWriter
+@implements IDisposable
+
+<PageTitle>Add news</PageTitle>
+
+<PageHeading Pretitle="CONTENT OPERATIONS" Title="Add news" />
+
+<p>
+    Enter the title and the news text in all three languages, and add files if you want.
+    Submitting creates a change request; nothing is published until the Main Admin approves it.
+</p>
+
+@if (loading)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">Getting the form ready...</Alert>
+}
+
+<Card>
+    <CardHeader>
+        <CardTitle>News item</CardTitle>
+    </CardHeader>
+    <CardBody>
+
+        @if (optionsErrors.Count > 0)
+        {
+            <StatusMessage IsError="true"
+                           Title="The form options could not be loaded."
+                           Errors="@optionsErrors">
+                <ActionButton OnClick="LoadRulesAsync"
+                              Disabled="@(loading || uploading || savedRequest is not null)">
+                    Try again
+                </ActionButton>
+            </StatusMessage>
+        }
+
+        <form @onsubmit="SubmitAsync"
+              @onsubmit:preventDefault
+              novalidate>
+
+            <NewsForm @key="formVersion"
+                      Data="@formData"
+                      FieldErrors="@fieldErrors"
+                      Rules="@rules"
+                      MaxFiles="MaxFiles"
+                      Busy="@(uploading || savedRequest is not null)"
+                      FilesChanged="OnFilesChanged" />
+
+            <div class="mt-4">
+                @if (uploading)
+                {
+                    <p role="status" aria-live="polite">
+                        Uploading and submitting your change request.
+                        Please wait...
+                    </p>
+                }
+
+                @if (errors.Count > 0)
+                {
+                    <StatusMessage IsError="true"
+                                   Title="The submission could not be completed:"
+                                   Errors="errors" />
+                }
+
+                @if (savedRequest is not null)
+                {
+                    <StatusMessage Title="Submitted for approval">
+                        <p>
+                            Status: <StatusBadge Status="Pending" />
+                            This news item will appear on the website only after
+                            Main Admin approval.
+                        </p>
+
+                        <ActionButton OnClick="AddAnother">
+                            Add another
+                        </ActionButton>
+                    </StatusMessage>
+                }
+
+                <ActionButton Type="submit"
+                              Disabled="@(uploading || loading || savedRequest is not null)">
+                    Submit
+                </ActionButton>
+            </div>
+
+        </form>
+    </CardBody>
+</Card>
+
+@code {
+    private const int MaxFiles = 5;
+
+    private NewsFormData formData = new();
+    private int formVersion;
+    private readonly CancellationTokenSource lifetime = new();
+
+    private List<MediaUploadRuleDto> rules = new();
+
+    private List<string> errors = new();
+    private Dictionary<string, string> fieldErrors = new();
+    private readonly List<string> optionsErrors = new();
+
+    private IReadOnlyList<IBrowserFile> selectedFiles = Array.Empty<IBrowserFile>();
+    private ChangeRequestDto? savedRequest;
+
+    private bool loading;
+    private bool uploading;
+
+    protected override Task OnInitializedAsync()
+    {
+        return LoadRulesAsync();
+    }
+
+    private async Task LoadRulesAsync()
+    {
+        if (loading || uploading || savedRequest is not null)
+        {
+            return;
+        }
+
+        loading = true;
+        optionsErrors.Clear();
+
+        try
+        {
+            rules =
+                (await UploadRulesService.GetUploadRulesAsync(
+                    lifetime.Token))
+                .Where(rule =>
+                    rule.MaxBytes > 0 &&
+                    rule.AllowedExtensions.Count > 0)
+                .ToList();
+
+            if (rules.Count == 0)
+            {
+                optionsErrors.Add(
+                    "File uploads are not available right now. Please contact support.");
+            }
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or
+            System.Text.Json.JsonException or
+            TaskCanceledException)
+        {
+            if (!lifetime.IsCancellationRequested)
+            {
+                rules = new();
+                optionsErrors.Add(
+                    "The allowed file types could not be loaded. Please try again in a moment.");
+            }
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void OnFilesChanged(IReadOnlyList<IBrowserFile> files)
+    {
+        selectedFiles = files;
+        errors.Clear();
+        fieldErrors.Remove("files");
+    }
+
+    private void AddAnother()
+    {
+        formData = new NewsFormData();
+        selectedFiles = Array.Empty<IBrowserFile>();
+        savedRequest = null;
+        errors = new();
+        fieldErrors = new();
+        formVersion++;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (uploading ||
+            savedRequest is not null ||
+            lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        fieldErrors = formData.Validate(
+            selectedFiles.Select(file => (file.Name, file.Size)).ToList(),
+            rules,
+            MaxFiles);
+
+        errors = new();
+
+        if (optionsErrors.Count > 0 && selectedFiles.Count > 0)
+        {
+            errors.Add(
+                "The files cannot be checked yet. Use Try again above, or submit without files.");
+        }
+
+        if (fieldErrors.Count > 0)
+        {
+            errors.Add(
+                "Some details are missing or incorrect. Check the fields marked below.");
+        }
+
+        if (errors.Count > 0)
+        {
+            return;
+        }
+
+        long maximumFileBytes = rules
+            .Select(rule => rule.MaxBytes)
+            .DefaultIfEmpty(0)
+            .Max();
+
+        uploading = true;
+
+        try
+        {
+            MediaSubmissionResult result =
+                await NewsWriter.AddNewsAsync(
+                    formData,
+                    selectedFiles,
+                    maximumFileBytes,
+                    lifetime.Token);
+
+            if (result.Request is not null)
+            {
+                savedRequest = result.Request;
+            }
+            else
+            {
+                errors = result.Errors;
+            }
+        }
+        catch (IOException)
+        {
+            errors.Add(
+                "A file could not be read. Choose the files again and check that they are within the size limit.");
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or
+            TaskCanceledException or
+            System.Text.Json.JsonException)
+        {
+            if (!lifetime.IsCancellationRequested)
+            {
+                errors.Add(
+                    "We could not confirm that your submission was saved. Check your internet connection and try again in a moment.");
+            }
+        }
+        finally
+        {
+            uploading = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}

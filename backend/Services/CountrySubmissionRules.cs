@@ -41,4 +41,34 @@ public static class CountrySubmissionRules
                 submission.PhotoOriginalFileName,
                 submission.PhotoContentType)
             : null;
+    
+    /// Edit and Resubmit: a new photo must be an allowed file and an image. No file = nothing to check.
+    public static void CheckNewPhoto(
+        UpdateCountryCommand command, IMediaFileValidator fileValidator, ValidationCollector validation)
+    {
+        if (command.Content is null)
+        {
+            return;
+        }
+
+        MediaType? type = fileValidator.Check(command.FileName ?? "", command.Length, validation);
+        if (type is not null && type != MediaType.Image)
+        {
+            validation.Add("The photo must be an image.");
+        }
+    }
+
+    /// Edit and Resubmit: turns form input into the payload (saved inside the change request.)
+    // photo values chosen by the caller (new, kept,  none).
+    public static CountryDeploymentSubmission Build(
+        UpdateCountryCommand command, string? storedFileName, string? originalFileName, string? contentType) =>
+        new()
+        {
+            KilometersOfMesh = command.KilometersOfMesh,
+            NumberOfDevices = command.NumberOfDevices,
+            Info = command.Info!,
+            PhotoStoredFileName = storedFileName,
+            PhotoOriginalFileName = originalFileName,
+            PhotoContentType = contentType
+        };
 }

@@ -30,10 +30,10 @@ builder.Services.AddTransient<IUploadRulesService>(services =>
 builder.Services.AddTransient<IMediaWriter>(services =>
     services.GetRequiredService<HttpMediaService>());
 
-// Reads open requests and checks whether media can be changed.
+// Reads open requests and checks whether an item can be changed.
 builder.Services.AddHttpClient<
-    IMediaChangeReader,
-    HttpMediaChangeReader>(
+    IOpenRequestReader,
+    HttpOpenRequestReader>(
     client =>
     {
         client.BaseAddress = new Uri(
@@ -76,7 +76,19 @@ builder.Services.AddTransient<IMyRequestsReader>(services =>
 builder.Services.AddTransient<IMyMediaRequestWriter>(services =>
     services.GetRequiredService<HttpMyRequestsService>());
 
-// Reads published news for the request preview.
+// Dashboard helper for News submissions.
+builder.Services.AddHttpClient<
+    INewsWriter,
+    HttpNewsService>(
+    client =>
+    {
+        client.Timeout = TimeSpan.FromMinutes(15);
+
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
+
+// Reads the News list and individual published News items.
 builder.Services.AddHttpClient<
     INewsReader,
     HttpNewsReader>(
