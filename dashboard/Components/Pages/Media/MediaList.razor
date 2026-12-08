@@ -2,11 +2,10 @@
 @using ApiContracts.Media
 @using ApiContracts.ChangeRequests
 @using Dashboard.Components.Shared
-@using Dashboard.Services.ChangeRequests
 @using Dashboard.Services.Loading
 @using Dashboard.Services.Media
 @inject IMediaReader MediaReader
-@inject IOpenRequestReader OpenRequestReader
+@inject IMediaChangeReader MediaChangeReader
 @implements IDisposable
 
 <PageTitle>Manage media</PageTitle>
@@ -164,12 +163,41 @@ else
             "The media list could not be loaded. Please try again.");
 
         Task<bool> requestTask = requestLoader.LoadAsync(
-            cancellationToken => OpenRequestReader.GetOpenRequestsAsync(
-                "api/media",
-                cancellationToken),
+            LoadOpenRequestsAsync,
             "The request status could not be checked. Please try again.");
 
         await Task.WhenAll(mediaTask, requestTask);
+    }
+
+    private async Task<List<OpenRequestDto>> LoadOpenRequestsAsync(
+        CancellationToken cancellationToken)
+    {
+        List<OpenRequestDto> requests =
+            await MediaChangeReader.GetOpenRequestsAsync(
+                cancellationToken);
+
+        // Invalid data must not accidentally enable Edit and Delete.
+        if (requests.Any(request =>
+                request.ItemId <= 0 ||
+                !IsOpenStatus(request.Status)))
+        {
+            throw new InvalidOperationException(
+                "The open-request response contains invalid data.");
+        }
+
+        return requests;
+    }
+
+    private static bool IsOpenStatus(string? status)
+    {
+        return string.Equals(
+                   status,
+                   "Pending",
+                   StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(
+                   status,
+                   "Returned",
+                   StringComparison.OrdinalIgnoreCase);
     }
 
     public void Dispose()

@@ -1,15 +1,13 @@
 using ApiContracts.ChangeRequests;
 
-namespace Dashboard.Services.ChangeRequests;
+namespace Dashboard.Services.Media;
 
-public interface IOpenRequestReader
+public interface IMediaChangeReader
 {
     Task<List<OpenRequestDto>> GetOpenRequestsAsync(
-        string basePath,
         CancellationToken cancellationToken = default);
 
     Task EnsureCanChangeAsync(
-        string basePath,
-        int itemId,
+        int mediaId,
         CancellationToken cancellationToken = default);
 }
