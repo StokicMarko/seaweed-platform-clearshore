@@ -1,4 +1,5 @@
 @page "/media/{Id:int}/edit"
+@using Dashboard.Services.ChangeRequests
 @using ApiContracts.ChangeRequests
 @using ApiContracts.Media
 @using ApiContracts.Technology
@@ -13,7 +14,7 @@
 @inject ITechnologyService TechnologyService
 @inject IUploadRulesService UploadRulesService
 @inject IMediaWriter MediaWriter
-@inject IMediaChangeReader MediaChangeReader
+@inject IOpenRequestReader OpenRequestReader
 @implements IDisposable
 
 <PageTitle>Edit media</PageTitle>
@@ -199,7 +200,8 @@ else if (media is not null)
             async cancellationToken =>
             {
                 // Check availability before loading or showing the form.
-                await MediaChangeReader.EnsureCanChangeAsync(
+                await OpenRequestReader.EnsureCanChangeAsync(
+                    "api/media",
                     requestedId,
                     cancellationToken);
 

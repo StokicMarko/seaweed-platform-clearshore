@@ -30,10 +30,10 @@ builder.Services.AddTransient<IUploadRulesService>(services =>
 builder.Services.AddTransient<IMediaWriter>(services =>
     services.GetRequiredService<HttpMediaService>());
 
-// Reads open requests and checks whether media can be changed.
+// Reads open requests and checks whether an item can be changed.
 builder.Services.AddHttpClient<
-    IMediaChangeReader,
-    HttpMediaChangeReader>(
+    IOpenRequestReader,
+    HttpOpenRequestReader>(
     client =>
     {
         client.BaseAddress = new Uri(
@@ -82,6 +82,15 @@ builder.Services.AddHttpClient<
     {
         client.Timeout = TimeSpan.FromMinutes(15);
 
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
+
+builder.Services.AddHttpClient<
+    INewsReader,
+    HttpNewsReader>(
+    client =>
+    {
         client.BaseAddress = new Uri(
             builder.Configuration["BackendUrl"]!);
     });
