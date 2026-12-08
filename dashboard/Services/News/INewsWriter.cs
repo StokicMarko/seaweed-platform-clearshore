@@ -12,4 +12,14 @@ public interface INewsWriter
         IReadOnlyList<IBrowserFile> files,
         long maximumFileBytes,
         CancellationToken cancellationToken = default);
+
+    /// Proposes a change to a published news item.
+    /// keptFiles are the stored names of the current files that stay.
+    Task<MediaSubmissionResult> UpdateNewsAsync(
+        int id,
+        NewsFormData form,
+        IReadOnlyList<string> keptFiles,
+        IReadOnlyList<IBrowserFile> files,
+        long maximumFileBytes,
+        CancellationToken cancellationToken = default);
 }

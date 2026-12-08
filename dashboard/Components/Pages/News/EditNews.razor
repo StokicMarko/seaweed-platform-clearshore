@@ -1,0 +1,332 @@
+@page "/news/{Id:int}/edit"
+@using ApiContracts.ChangeRequests
+@using ApiContracts.News
+@using Dashboard.Models
+@using Dashboard.Services.ChangeRequests
+@using Dashboard.Services.Loading
+@using Dashboard.Services.News
+@inject INewsReader NewsReader
+@inject INewsWriter NewsWriter
+@inject IUploadRulesService UploadRulesService
+@inject IOpenRequestReader OpenRequestReader
+@implements IDisposable
+
+<PageTitle>Edit news</PageTitle>
+
+<PageHeading Pretitle="CONTENT OPERATIONS"
+             Title="Edit news"
+             BackUrl="news"
+             BackLabel="Back to Manage news" />
+
+@if (loading)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">
+        Checking availability and loading the news...
+    </Alert>
+}
+else if (pageLoader.IsBlocked)
+{
+    <ChangeBlockedMessage Title="Editing is unavailable."
+                          ItemName="news item" />
+}
+else if (pageLoader.ErrorMessage is string loadingError)
+{
+    <StatusMessage IsError="true"
+                   Title="The news details could not be loaded.">
+        <p>@loadingError</p>
+    </StatusMessage>
+
+    <ActionButton OnClick="LoadAsync"
+                  Disabled="@loading">
+        Try again
+    </ActionButton>
+}
+else if (data is not null)
+{
+    <Card>
+        <CardHeader>
+            <CardTitle>News item</CardTitle>
+        </CardHeader>
+
+        <CardBody>
+            <p>
+                Change the title, the news text or the files.
+                The published news stays unchanged until the Main Admin
+                approves this request.
+            </p>
+
+            <form @onsubmit="SubmitAsync"
+                  @onsubmit:preventDefault
+                  @oninput="ClearErrors"
+                  @onchange="ClearErrors"
+                  novalidate>
+
+                <CurrentNewsFiles Files="@data.CurrentFiles"
+                                  Kept="@keptFiles"
+                                  Busy="@FormUnavailable"
+                                  KeptChanged="OnKeptChanged" />
+
+                <NewsForm @key="pageLoader.Version"
+                          Data="@formData"
+                          FieldErrors="@fieldErrors"
+                          Rules="@data.Rules"
+                          MaxFiles="@NewFilesAllowed"
+                          Busy="@FormUnavailable"
+                          FilesChanged="OnFilesChanged" />
+
+                <div class="mt-4">
+                    @if (submitting)
+                    {
+                        <p role="status" aria-live="polite">
+                            Uploading and submitting your change request.
+                            Please wait...
+                        </p>
+                    }
+
+                    @if (errors.Count > 0)
+                    {
+                        <StatusMessage IsError="true"
+                                       Title="The submission could not be completed:"
+                                       Errors="@errors" />
+                    }
+
+                    @if (savedRequest is not null)
+                    {
+                        <StatusMessage Title="Submitted for approval">
+                            <p>
+                                Status: <StatusBadge Status="Pending" />
+                                The published news stays unchanged until
+                                the Main Admin approves this request.
+                            </p>
+
+                            <p>
+                                <a href="news">Back to Manage news</a>
+                            </p>
+                        </StatusMessage>
+                    }
+
+                    <ActionButton Type="submit"
+                                  Disabled="@FormUnavailable">
+                        @(submitting ? "Submitting..." : "Submit")
+                    </ActionButton>
+
+                    <a href="news" class="ms-3">
+                        Cancel and return to Manage news
+                    </a>
+                </div>
+            </form>
+        </CardBody>
+    </Card>
+}
+
+@code {
+    private const int MaxFiles = 5;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly PageLoader<EditPageData> pageLoader = new();
+
+    private EditPageData? data => pageLoader.Data;
+
+    private bool loading => pageLoader.IsLoading;
+
+    private NewsFormData formData = new();
+    private IReadOnlySet<string> keptFiles = new HashSet<string>();
+    private IReadOnlyList<IBrowserFile> selectedFiles = Array.Empty<IBrowserFile>();
+
+    private List<string> errors = new();
+    private Dictionary<string, string> fieldErrors = new();
+
+    private ChangeRequestDto? savedRequest;
+    private bool submitting;
+
+    private int NewFilesAllowed => Math.Max(0, MaxFiles - keptFiles.Count);
+
+    private bool FormUnavailable =>
+        loading ||
+        pageLoader.IsBlocked ||
+        submitting ||
+        savedRequest is not null ||
+        data is null ||
+        pageLoader.ErrorMessage is not null;
+
+    private sealed record EditPageData(
+        List<KeepableFile> CurrentFiles,
+        List<MediaUploadRuleDto> Rules,
+        NewsFormData Form);
+
+    protected override Task OnParametersSetAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        int requestedId = Id;
+
+        errors = new();
+        fieldErrors = new();
+        savedRequest = null;
+        selectedFiles = Array.Empty<IBrowserFile>();
+        keptFiles = new HashSet<string>();
+        formData = new();
+
+        bool loaded = await pageLoader.LoadAsync(
+            async cancellationToken =>
+            {
+                await OpenRequestReader.EnsureCanChangeAsync(
+                    "api/news",
+                    requestedId,
+                    cancellationToken);
+
+                NewsDto news = await NewsReader.GetSingleAsync(
+                    requestedId,
+                    cancellationToken);
+
+                List<MediaUploadRuleDto> rules =
+                    (await UploadRulesService.GetUploadRulesAsync(
+                        cancellationToken))
+                    .Where(rule =>
+                        rule.MaxBytes > 0 &&
+                        rule.AllowedExtensions.Count > 0)
+                    .ToList();
+
+                if (rules.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        "The allowed file types are unavailable.");
+                }
+
+                List<KeepableFile> currentFiles = news.Files
+                    .Select(file => new KeepableFile(
+                        file.StoredFileName,
+                        file.FileName,
+                        NewsReader.GetFileUrl(file)))
+                    .ToList();
+
+                NewsFormData form = new()
+                {
+                    TitleEn = news.Title.En,
+                    TitleEs = news.Title.Es,
+                    TitleFr = news.Title.Fr,
+                    TextEn = news.Text.En,
+                    TextEs = news.Text.Es,
+                    TextFr = news.Text.Fr
+                };
+
+                return new EditPageData(currentFiles, rules, form);
+            },
+            "The news details or permission to change this item " +
+            "could not be checked. Please try again.");
+
+        if (loaded && data is not null)
+        {
+            formData = data.Form;
+            keptFiles = data.CurrentFiles
+                .Select(file => file.StoredFileName)
+                .ToHashSet();
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        errors = new();
+        fieldErrors = new();
+
+        if (FormUnavailable || lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        fieldErrors = formData.Validate(
+            selectedFiles.Select(file => (file.Name, file.Size)).ToList(),
+            data!.Rules,
+            NewFilesAllowed);
+
+        if (fieldErrors.Count > 0)
+        {
+            errors.Add(
+                "Some details are missing or incorrect. " +
+                "Check the fields marked below.");
+
+            return;
+        }
+
+        long maximumFileBytes = data.Rules
+            .Select(rule => rule.MaxBytes)
+            .DefaultIfEmpty(0)
+            .Max();
+
+        submitting = true;
+
+        try
+        {
+            MediaSubmissionResult result =
+                await NewsWriter.UpdateNewsAsync(
+                    Id,
+                    formData,
+                    keptFiles.ToList(),
+                    selectedFiles,
+                    maximumFileBytes,
+                    lifetime.Token);
+
+            if (result.Request is not null)
+            {
+                savedRequest = result.Request;
+            }
+            else
+            {
+                errors = result.Errors;
+            }
+        }
+        catch (IOException)
+        {
+            errors.Add(
+                "A file could not be read. Choose the files again " +
+                "and check that they are within the size limit.");
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or
+            TaskCanceledException or
+            System.Text.Json.JsonException)
+        {
+            if (!lifetime.IsCancellationRequested)
+            {
+                errors.Add("The request could not be sent. Try again.");
+            }
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    private void OnKeptChanged(IReadOnlySet<string> kept)
+    {
+        keptFiles = kept;
+        errors.Clear();
+        fieldErrors.Remove("files");
+    }
+
+    private void OnFilesChanged(IReadOnlyList<IBrowserFile> files)
+    {
+        selectedFiles = files;
+        errors.Clear();
+        fieldErrors.Remove("files");
+    }
+
+    private void ClearErrors(ChangeEventArgs args)
+    {
+        errors.Clear();
+    }
+
+    public void Dispose()
+    {
+        pageLoader.Dispose();
+
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}

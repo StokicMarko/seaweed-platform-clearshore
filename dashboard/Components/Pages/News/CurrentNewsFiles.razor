@@ -1,0 +1,67 @@
+@using Dashboard.Models
+
+<fieldset class="mb-4" disabled="@Busy">
+    <legend class="h4">Current files</legend>
+
+    @if (Files.Count == 0)
+    {
+        <p class="text-secondary">This news item has no files.</p>
+    }
+    else
+    {
+        <p class="form-hint">
+            Untick a file to remove it when the request is approved.
+        </p>
+
+        @foreach (KeepableFile file in Files)
+        {
+            <div class="mb-2" @key="file.StoredFileName">
+                <label class="form-check form-check-inline mb-0">
+                    <input type="checkbox"
+                           class="form-check-input"
+                           checked="@Kept.Contains(file.StoredFileName)"
+                           @onchange="args => ToggleAsync(file.StoredFileName, args.Value is true)" />
+
+                    <span class="form-check-label">Keep @file.FileName</span>
+                </label>
+
+                <a href="@file.Url"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Open
+                    <span class="visually-hidden">@file.FileName</span>
+                </a>
+            </div>
+        }
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<KeepableFile> Files { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlySet<string> Kept { get; set; } = new HashSet<string>();
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<IReadOnlySet<string>> KeptChanged { get; set; }
+
+    private Task ToggleAsync(string storedFileName, bool keep)
+    {
+        HashSet<string> kept = new(Kept);
+
+        if (keep)
+        {
+            kept.Add(storedFileName);
+        }
+        else
+        {
+            kept.Remove(storedFileName);
+        }
+
+        return KeptChanged.InvokeAsync(kept);
+    }
+}
