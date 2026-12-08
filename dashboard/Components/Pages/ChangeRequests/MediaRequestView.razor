@@ -49,20 +49,20 @@
                 </div>
             </div>
 
-            <Accordion MultipleOpen="true">
-                <AccordionItem Title="English" Expanded="true">
+            <RequestPreviewAccordion FilesTitle="File">
+                <EnglishContent>
                     @LanguageText(payload.Title.En, payload.Description?.En)
-                </AccordionItem>
+                </EnglishContent>
 
-                <AccordionItem Title="Español" Expanded="true">
+                <SpanishContent>
                     @LanguageText(payload.Title.Es, payload.Description?.Es)
-                </AccordionItem>
+                </SpanishContent>
 
-                <AccordionItem Title="Français" Expanded="true">
+                <FrenchContent>
                     @LanguageText(payload.Title.Fr, payload.Description?.Fr)
-                </AccordionItem>
+                </FrenchContent>
 
-                <AccordionItem Title="File" Expanded="true">
+                <FilesContent>
                     @if (KeepsCurrentFile)
                     {
                         <p class="mb-0">The current media file will be kept.</p>
@@ -88,8 +88,8 @@
                                 FileName="@(payload.OriginalFileName ?? "")" />
                         }
                     }
-                </AccordionItem>
-            </Accordion>
+                </FilesContent>
+            </RequestPreviewAccordion>
         </Card>
     }
 </section>
@@ -183,7 +183,7 @@
         currentMedia = null;
         currentMediaError = null;
 
-        // Update and Delete point at a published item. Load it so the Main Admin sees what is changing.
+        // Update and Delete point at a published item.
         if (Request.TargetId is null || !(IsDelete || IsUpdate))
         {
             return;
@@ -191,24 +191,30 @@
 
         try
         {
-            currentMedia = await MediaReader.GetSingleAsync(Request.TargetId.Value);
+            currentMedia = await MediaReader.GetSingleAsync(
+                Request.TargetId.Value);
         }
         catch (Exception ex) when (
             ex is HttpRequestException or
-            System.Text.Json.JsonException or
+            JsonException or
             InvalidOperationException)
         {
-            currentMediaError = "The published item could not be loaded. It may no longer exist.";
+            currentMediaError =
+                "The published item could not be loaded. It may no longer exist.";
         }
     }
 
-    private static RenderFragment LanguageText(string title, string? description) =>
+    private static RenderFragment LanguageText(
+        string title,
+        string? description) =>
         @<dl class="mb-0">
             <dt>Title</dt>
             <dd>@title</dd>
 
             <dt>Description</dt>
-            <dd class="mb-0" style="white-space: pre-wrap;">@DescriptionText(description)</dd>
+            <dd class="mb-0" style="white-space: pre-wrap;">
+                @DescriptionText(description)
+            </dd>
         </dl>;
 
     private static string DescriptionText(string? value)
