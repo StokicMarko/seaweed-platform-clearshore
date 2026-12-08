@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package clearshore;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.clearshore.data.generated";
+option java_outer_classname = "ReferenceProto";
+option csharp_namespace = "GrpcRepositories.Generated";
+
+// Reads the reference total and stores approved adjustments.
+service ReferenceData {
+  // Reads the reference_total view: country data plus all adjustments.
+  rpc GetTotal (google.protobuf.Empty) returns (ReferenceTotal);
+
+  // Repeating a source_request_id returns the existing adjustment.
+  // kilometers_changed is never 0. INVALID_ARGUMENT otherwise.
+  rpc CreateAdjustment (CreateReferenceAdjustmentRequest) returns (ReferenceAdjustment);
+
+  // NOT_FOUND = no adjustment came from this request.
+  rpc GetAdjustmentBySourceRequest (ReferenceSourceRequest) returns (ReferenceAdjustment);
+}
+
+message ReferenceTotal {
+  double total_km = 1;
+  int32 years_of_experience = 2;
+}
+
+message ReferenceAdjustment {
+  int32 id = 1;
+  // Positive = added, negative = subtracted.
+  double kilometers_changed = 2;
+  google.protobuf.Timestamp published_at = 3;
+}
+
+message CreateReferenceAdjustmentRequest {
+  double kilometers_changed = 1;
+  int32 source_request_id = 2;
+}
+
+message ReferenceSourceRequest {
+  int32 id = 1;
+}

@@ -1,9 +1,20 @@
-<Button Type="@ButtonTypeValue"
-        Disabled="Disabled"
-        BackgroundColor="TablerColor.Primary"
-        OnClick="HandleClick">
-    @ChildContent
-</Button>
+@if (IsSubmit)
+{
+    <button type="submit"
+            class="btn btn-primary"
+            disabled="@Disabled">
+        @ChildContent
+    </button>
+}
+else
+{
+    <Button Type="ButtonType.Button"
+            Disabled="Disabled"
+            BackgroundColor="TablerColor.Primary"
+            OnClick="HandleClick">
+        @ChildContent
+    </Button>
+}
 
 @code {
     [Parameter]
@@ -18,10 +29,8 @@
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    private ButtonType ButtonTypeValue =>
-        string.Equals(Type, "submit", StringComparison.OrdinalIgnoreCase)
-            ? ButtonType.Submit
-            : ButtonType.Button;
+    private bool IsSubmit =>
+        string.Equals(Type, "submit", StringComparison.OrdinalIgnoreCase);
 
     private Task HandleClick() => OnClick.InvokeAsync();
 }
