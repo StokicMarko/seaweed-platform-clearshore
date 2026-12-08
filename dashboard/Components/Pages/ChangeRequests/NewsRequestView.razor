@@ -15,20 +15,21 @@
     else if (payload is not null)
     {
         <Card>
-            <Accordion MultipleOpen="true">
-                <AccordionItem Title="English" Expanded="true">
+            <RequestPreviewAccordion FilesTitle="@FilesTitle"
+                                     RemoveTopBorder="true">
+                <EnglishContent>
                     @LanguageText(payload.Title.En, payload.Text.En)
-                </AccordionItem>
+                </EnglishContent>
 
-                <AccordionItem Title="Español" Expanded="true">
+                <SpanishContent>
                     @LanguageText(payload.Title.Es, payload.Text.Es)
-                </AccordionItem>
+                </SpanishContent>
 
-                <AccordionItem Title="Français" Expanded="true">
+                <FrenchContent>
                     @LanguageText(payload.Title.Fr, payload.Text.Fr)
-                </AccordionItem>
+                </FrenchContent>
 
-                <AccordionItem Title="@FilesTitle" Expanded="true">
+                <FilesContent>
                     @if (payload.Files.Count == 0)
                     {
                         <p class="mb-0">No files.</p>
@@ -45,13 +46,14 @@
                                 <dd class="col-sm-8">@file.ContentType</dd>
                             </dl>
 
-                            <MediaFilePreview Url="@FileUrl(Request.Id, file.StoredFileName)"
-                                              ContentType="@file.ContentType"
-                                              FileName="@file.OriginalFileName" />
+                            <MediaFilePreview
+                                Url="@FileUrl(Request.Id, file.StoredFileName)"
+                                ContentType="@file.ContentType"
+                                FileName="@file.OriginalFileName" />
                         </div>
                     }
-                </AccordionItem>
-            </Accordion>
+                </FilesContent>
+            </RequestPreviewAccordion>
         </Card>
     }
 </section>
@@ -69,7 +71,8 @@
     private NewsPayloadDto? payload;
     private string? payloadError;
 
-    private string FilesTitle => $"Files ({payload?.Files.Count ?? 0})";
+    private string FilesTitle =>
+        $"Files ({payload?.Files.Count ?? 0})";
 
     protected override void OnParametersSet()
     {
@@ -81,7 +84,8 @@
                 "Create",
                 StringComparison.OrdinalIgnoreCase))
         {
-            payloadError = "Only requests that add news can be shown for now.";
+            payloadError =
+                "Only requests that add news can be shown for now.";
             return;
         }
 
@@ -99,16 +103,20 @@
             if (payload?.Files is null)
             {
                 payload = null;
-                payloadError = "The news payload is missing required data.";
+                payloadError =
+                    "The news payload is missing required data.";
             }
         }
         catch (JsonException)
         {
-            payloadError = "The news payload does not match NewsPayloadDto.";
+            payloadError =
+                "The news payload does not match NewsPayloadDto.";
         }
     }
 
-    private static RenderFragment LanguageText(string title, string text) =>
+    private static RenderFragment LanguageText(
+        string title,
+        string text) =>
         @<dl class="mb-0">
             <dt>Title</dt>
             <dd>@title</dd>
