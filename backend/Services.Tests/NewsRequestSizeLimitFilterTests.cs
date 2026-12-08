@@ -1,3 +1,4 @@
+using System.Text;
 using Entities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
@@ -44,14 +45,55 @@ public class NewsRequestSizeLimitFilterTests
         Assert.Equal(201 * OneMb, feature.MaxRequestBodySize);
     }
 
-    private static void Run(FakeMaxBodySizeFeature feature)
+    // #233: the form limit of the server (set from the biggest ONE file) is per file, not per request.
+    // Two big videos, together bigger than that limit, must still be accepted.
+    // Small sizes keep the test fast: the form limit is 3 MB, the two files are 2 MB each.
+    [Fact]
+    public async Task Accepts_several_large_files_that_are_together_bigger_than_the_form_limit()
     {
-        DefaultHttpContext http = new();
+        FormOptions serverWide = new() { MultipartBodyLengthLimit = 3 * OneMb };
+        DefaultHttpContext http = MultipartRequest(fileCount: 2, bytesPerFile: (int)(2 * OneMb));
+        http.Features.Set<IFormFeature>(new FormFeature(http.Request, serverWide));
+
+        Run(http, new FakeMaxBodySizeFeature { MaxRequestBodySize = 3 * OneMb });
+
+        IFormCollection form = await http.Request.ReadFormAsync();
+        Assert.Equal(2, form.Files.Count);
+    }
+
+    private static void Run(FakeMaxBodySizeFeature feature) => Run(new DefaultHttpContext(), feature);
+
+    private static void Run(DefaultHttpContext http, FakeMaxBodySizeFeature feature)
+    {
         http.Features.Set<IHttpMaxRequestBodySizeFeature>(feature);
         ResourceExecutingContext context = new(
             new ActionContext(http, new RouteData(), new ActionDescriptor()), [], []);
 
         new NewsRequestSizeLimitFilter(UploadOptions).OnResourceExecuting(context);
+    }
+
+    private static DefaultHttpContext MultipartRequest(int fileCount, int bytesPerFile)
+    {
+        const string boundary = "test-boundary";
+        MemoryStream body = new();
+
+        for (int i = 0; i < fileCount; i++)
+        {
+            byte[] head = Encoding.UTF8.GetBytes(
+                $"--{boundary}\r\nContent-Disposition: form-data; name=\"Files\"; filename=\"v{i}.mp4\"\r\n" +
+                "Content-Type: video/mp4\r\n\r\n");
+            body.Write(head);
+            body.Write(new byte[bytesPerFile]);
+            body.Write("\r\n"u8);
+        }
+        body.Write(Encoding.UTF8.GetBytes($"--{boundary}--\r\n"));
+        body.Position = 0;
+
+        DefaultHttpContext http = new();
+        http.Request.ContentType = $"multipart/form-data; boundary={boundary}";
+        http.Request.ContentLength = body.Length;
+        http.Request.Body = body;
+        return http;
     }
 
     private class FakeMaxBodySizeFeature : IHttpMaxRequestBodySizeFeature
