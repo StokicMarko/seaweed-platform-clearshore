@@ -98,7 +98,9 @@ CREATE TABLE reference_adjustment
 (
     id                 SERIAL PRIMARY KEY,
     kilometers_changed NUMERIC(8, 2) NOT NULL CHECK (kilometers_changed <> 0),
-    published_at       TIMESTAMPTZ   NOT NULL DEFAULT now()
+    published_at       TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    -- Id of the approved request. No foreign key: the request is deleted after approval.
+    source_request_id  INT UNIQUE
 );
 
 CREATE TABLE change_request
