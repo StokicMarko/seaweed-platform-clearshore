@@ -1,0 +1,195 @@
+@page "/reference"
+@using System.Globalization
+@using ApiContracts.ChangeRequests
+@using ApiContracts.Reference
+@using Dashboard.Services.Loading
+@using Dashboard.Services.Media
+@using Dashboard.Services.Reference
+@inject IReferenceReader ReferenceReader
+@inject IReferenceWriter ReferenceWriter
+@implements IDisposable
+
+<PageTitle>Adjust totals</PageTitle>
+
+<PageHeading Pretitle="COUNTRY & TOTALS" Title="Adjust totals" />
+
+<p>
+    The reference total is the country figures plus all approved adjustments.
+    An adjustment is sent to the Main Admin for approval; the total does not change until then.
+</p>
+
+<Card class="mb-3">
+    <CardHeader>
+        <CardTitle>Reference total</CardTitle>
+    </CardHeader>
+    <CardBody>
+        @if (totalLoader.ErrorMessage is not null)
+        {
+            <StatusMessage IsError="true" Title="The total could not be loaded.">
+                <p>@totalLoader.ErrorMessage</p>
+                <ActionButton OnClick="LoadTotalAsync" Disabled="@totalLoader.IsLoading">Try again</ActionButton>
+            </StatusMessage>
+        }
+        else if (totalLoader.Data is null)
+        {
+            <Alert BackgroundColor="TablerColor.Info" role="status">Loading the total...</Alert>
+        }
+        else
+        {
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Total kilometers of mesh</dt>
+                <dd class="col-sm-8">@totalLoader.Data.TotalKm.ToString("N2") km</dd>
+
+                <dt class="col-sm-4">Years of experience</dt>
+                <dd class="col-sm-8 mb-0">@totalLoader.Data.YearsOfExperience</dd>
+            </dl>
+        }
+    </CardBody>
+</Card>
+
+<Card>
+    <CardHeader>
+        <CardTitle>Adjustment</CardTitle>
+    </CardHeader>
+    <CardBody>
+        <form @onsubmit="SubmitAsync" @onsubmit:preventDefault novalidate>
+
+            <div class="mb-3">
+                <label for="direction" class="form-label required">Direction</label>
+                <select id="direction"
+                        class="form-select"
+                        @bind="direction"
+                        disabled="@(!CanEdit)">
+                    <option value="@ReferenceAdjustmentRequestDto.Add">Add kilometers</option>
+                    <option value="@ReferenceAdjustmentRequestDto.Subtract">Subtract kilometers</option>
+                </select>
+            </div>
+
+            <FormField Id="kilometers"
+                       Label="Kilometers"
+                       @bind-Value="kilometersText"
+                       Error="@kilometersError" />
+
+            <div class="mt-4">
+                @if (submitting)
+                {
+                    <p role="status" aria-live="polite">Submitting your adjustment. Please wait...</p>
+                }
+
+                @* ALT1 / ALT2 refusals and the open-request (409) message land here. *@
+                @if (errors.Count > 0)
+                {
+                    <StatusMessage IsError="true"
+                                   Title="The adjustment was not accepted:"
+                                   Errors="errors" />
+                }
+
+                @if (savedRequest is not null)
+                {
+                    <StatusMessage Title="Submitted for approval">
+                        <p>
+                            Status: <StatusBadge Status="Pending" />
+                            The total changes only after Main Admin approval.
+                        </p>
+                        <ActionButton OnClick="AdjustAgain">Make another adjustment</ActionButton>
+                    </StatusMessage>
+                }
+
+                <ActionButton Type="submit" Disabled="@(!CanEdit)">Submit</ActionButton>
+            </div>
+        </form>
+    </CardBody>
+</Card>
+
+@code {
+    private readonly PageLoader<ReferenceTotalDto> totalLoader = new();
+    private readonly CancellationTokenSource lifetime = new();
+
+    private string direction = ReferenceAdjustmentRequestDto.Add;
+    private string kilometersText = "";
+    private string? kilometersError;
+    private List<string> errors = new();
+    private ChangeRequestDto? savedRequest;
+    private bool submitting;
+
+    private bool CanEdit => !submitting && savedRequest is null;
+
+    protected override Task OnInitializedAsync() => LoadTotalAsync();
+
+    private Task LoadTotalAsync()
+    {
+        return totalLoader.LoadAsync(
+            ReferenceReader.GetTotalAsync,
+            "The reference total could not be loaded. Please try again.");
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (!CanEdit || lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        errors = new();
+        kilometersError = null;
+
+        // ALT1, first line: the typed text must be a number above 0 (the server checks it again).
+        if (!decimal.TryParse(
+                kilometersText.Trim().Replace(',', '.'),
+                NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture,
+                out decimal kilometers) || kilometers <= 0)
+        {
+            kilometersError = "Enter a number greater than 0.";
+            return;
+        }
+
+        submitting = true;
+
+        try
+        {
+            MediaSubmissionResult result = await ReferenceWriter.SubmitAdjustmentAsync(
+                direction, kilometers, lifetime.Token);
+
+            if (result.Request is not null)
+            {
+                savedRequest = result.Request;
+            }
+            else
+            {
+                errors = result.Errors;
+            }
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or
+            TaskCanceledException or
+            System.Text.Json.JsonException)
+        {
+            if (!lifetime.IsCancellationRequested)
+            {
+                errors.Add(
+                    "We could not confirm that your adjustment was saved. Check your internet connection and try again in a moment.");
+            }
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    private void AdjustAgain()
+    {
+        savedRequest = null;
+        kilometersText = "";
+        direction = ReferenceAdjustmentRequestDto.Add;
+        errors = new();
+        kilometersError = null;
+    }
+
+    public void Dispose()
+    {
+        totalLoader.Dispose();
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}

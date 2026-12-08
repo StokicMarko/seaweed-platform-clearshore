@@ -6,6 +6,7 @@ using ApiContracts.News;
 using Entities;
 using ApiContracts.ChangeRequests;
 using ApiContracts.Country;
+using ApiContracts.Reference;
 
 namespace WebApi.Mappers;
 
@@ -23,6 +24,12 @@ public static class DtoMapper //translator for Tier 2 to Tier 1
         FileUrl = $"/api/media/{media.Id}/file",
         PublishedAt = media.PublishedAt
     };
+        /// Reference total -> totals page.
+        public static ReferenceTotalDto ToDto(ReferenceTotal total) => new()
+        {
+            TotalKm = total.TotalKm,
+            YearsOfExperience = total.YearsOfExperience
+        };
 
     public static TechnologyDto ToDto(Technology technology) => new()
     {
