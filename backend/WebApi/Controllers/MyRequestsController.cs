@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Services;
 using WebApi.Mappers;
 using WebApi.Requests;
+using WebApi.Filters;
 
 namespace WebApi.Controllers;
 
@@ -14,6 +15,7 @@ namespace WebApi.Controllers;
 public class MyRequestsController(
     IMyRequestsService myRequestsService,
     IMediaResubmitService resubmitService,
+    INewsResubmitService newsResubmitService,
     ICountryResubmitService countryResubmitService) : ControllerBase
 {
     // GET api/my-requests : my list
@@ -61,6 +63,30 @@ public class MyRequestsController(
         return Accepted(DtoMapper.ToDto(request));
     }
     
+    // PUT api/my-requests/5/news : fix and resubmit a returned news request.
+    // Same form as Edit news: Files = new uploads, KeptFiles = files of this request to keep.
+    [HttpPut("{id:int}/news")]
+    [Consumes("multipart/form-data")]
+    [ServiceFilter(typeof(NewsRequestSizeLimitFilter))]
+    public async Task<ActionResult<ChangeRequestDto>> ResubmitNews(
+        [FromRoute] int id, [FromForm] UpdateNewsForm form, CancellationToken cancellationToken)
+    {
+        List<Stream> streams = [];
+        try
+        {
+            streams.AddRange(form.Files.Select(file => file.OpenReadStream()));
+
+            ChangeRequest request = await newsResubmitService.ResubmitAsync(
+                id, UpdateNewsMapper.ToCommand(form, streams), cancellationToken);
+
+            return Accepted(DtoMapper.ToDto(request));
+        }
+        finally
+        {
+            await streams.DisposeAllAsync();
+        }
+    }
+
     // PUT api/my-requests/5/country : fix and resubmit a returned country request.
     // Form and mapper are the same as Edit country :), so the dashboard builds the request the same way.
     [HttpPut("{id:int}/country")]
@@ -77,4 +103,5 @@ public class MyRequestsController(
         // 202 Accepted: saved, but still waiting for the Main Admin.
         return Accepted(DtoMapper.ToDto(request));
     }
+
 }

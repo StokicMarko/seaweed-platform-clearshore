@@ -64,7 +64,7 @@ public class NewsController(
         }
         finally
         {
-            await DisposeAllAsync(streams);
+            await streams.DisposeAllAsync();
         }
     }
 
@@ -95,7 +95,7 @@ public class NewsController(
         }
         finally
         {
-            await DisposeAllAsync(streams);
+            await streams.DisposeAllAsync();
         }
     }
 
@@ -115,11 +115,5 @@ public class NewsController(
         return requests.Select(DtoMapper.ToOpenRequestDto).ToList();
     }
 
-    private static async Task DisposeAllAsync(IEnumerable<Stream> streams)
-    {
-        foreach (Stream stream in streams)
-        {
-            await stream.DisposeAsync();
-        }
-    }
+    
 }
