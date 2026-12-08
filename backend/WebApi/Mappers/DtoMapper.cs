@@ -5,6 +5,7 @@ using ApiContracts.Media;
 using ApiContracts.News;
 using Entities;
 using ApiContracts.ChangeRequests;
+using ApiContracts.Country;
 
 namespace WebApi.Mappers;
 
@@ -82,4 +83,21 @@ public static class DtoMapper //translator for Tier 2 to Tier 1
         ItemId = request.TargetId!.Value,   // never null here: the guard only returns requests that point at an item
         Status = request.Status.ToString()
     };
+    
+    
+    /// Country ->  Manage countries list. Photo is sent as an address, never as the stored name.
+    public static CountryDto ToDto(CountryDeployment country) => new()
+    {
+        Id = country.Id,
+        CountryCode = country.CountryCode,
+        Name = ToDto(country.Name),
+        KilometersOfMesh = country.KilometersOfMesh,
+        NumberOfDevices = country.NumberOfDevices,
+        IsOnMap = country.IsOnMap,
+        PhotoUrl = country.PhotoStoredFileName is null ? null : $"/api/countries/{country.Id}/photo",
+        Info = ToDto(country.Info)
+        
+    };
+    
+   
 }
