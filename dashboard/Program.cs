@@ -3,6 +3,7 @@ using Dashboard.Services;
 using Dashboard.Services.ChangeRequests;
 using Dashboard.Services.Media;
 using Dashboard.Services.MyRequests;
+using Dashboard.Services.News;
 using TabBlazor;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,10 +30,10 @@ builder.Services.AddTransient<IUploadRulesService>(services =>
 builder.Services.AddTransient<IMediaWriter>(services =>
     services.GetRequiredService<HttpMediaService>());
 
-// Reads open requests and checks whether media can be changed.
+// Reads open requests and checks whether an item can be changed.
 builder.Services.AddHttpClient<
-    IMediaChangeReader,
-    HttpMediaChangeReader>(
+    IOpenRequestReader,
+    HttpOpenRequestReader>(
     client =>
     {
         client.BaseAddress = new Uri(
@@ -73,6 +74,16 @@ builder.Services.AddTransient<IMyRequestsReader>(services =>
 
 builder.Services.AddTransient<IMyMediaRequestWriter>(services =>
     services.GetRequiredService<HttpMyRequestsService>());
+
+
+builder.Services.AddHttpClient<
+    INewsReader,
+    HttpNewsReader>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
 
 builder.Services.AddTabBlazor();
 
