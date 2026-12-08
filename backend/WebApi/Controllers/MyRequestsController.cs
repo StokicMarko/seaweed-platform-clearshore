@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Services;
 using WebApi.Mappers;
 using WebApi.Requests;
+using WebApi.Filters;
 
 namespace WebApi.Controllers;
 
@@ -13,7 +14,8 @@ namespace WebApi.Controllers;
 [Route("api/my-requests")]
 public class MyRequestsController(
     IMyRequestsService myRequestsService,
-    IMediaResubmitService resubmitService) : ControllerBase
+    IMediaResubmitService resubmitService,
+    INewsResubmitService newsResubmitService) : ControllerBase
 {
     // GET api/my-requests : my list
     [HttpGet]
@@ -58,5 +60,29 @@ public class MyRequestsController(
 
         // 202 Accepted: saved, but still waiting for the Main Admin.
         return Accepted(DtoMapper.ToDto(request));
+    }
+    
+    // PUT api/my-requests/5/news : fix and resubmit a returned news request.
+    // Same form as Edit news: Files = new uploads, KeptFiles = files of this request to keep.
+    [HttpPut("{id:int}/news")]
+    [Consumes("multipart/form-data")]
+    [ServiceFilter(typeof(NewsRequestSizeLimitFilter))]
+    public async Task<ActionResult<ChangeRequestDto>> ResubmitNews(
+        [FromRoute] int id, [FromForm] UpdateNewsForm form, CancellationToken cancellationToken)
+    {
+        List<Stream> streams = [];
+        try
+        {
+            streams.AddRange(form.Files.Select(file => file.OpenReadStream()));
+
+            ChangeRequest request = await newsResubmitService.ResubmitAsync(
+                id, UpdateNewsMapper.ToCommand(form, streams), cancellationToken);
+
+            return Accepted(DtoMapper.ToDto(request));
+        }
+        finally
+        {
+            await streams.DisposeAllAsync();
+        }
     }
 }

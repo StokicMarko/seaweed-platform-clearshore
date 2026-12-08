@@ -15,6 +15,7 @@ public static class NewsRegistration
         services.AddScoped<INewsRepository, NewsGrpcRepository>();
         services.AddScoped<INewsSubmissionService, NewsSubmissionService>();
         services.AddScoped<INewsChangeService, NewsChangeService>();
+        services.AddScoped<INewsResubmitService, NewsResubmitService>();
 
         // The registry gets every applier registered, so the review service is not changed (open-closed).
         services.AddScoped<IChangeRequestApplier, NewsChangeRequestApplier>();
