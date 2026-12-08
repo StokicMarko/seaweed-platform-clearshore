@@ -38,8 +38,8 @@ else
     else
     {
         <TableActions>
-            <EditButton Href="@($"media/{MediaId}/edit")" Label="@Title" />
-            <DeleteButton Href="@($"media/{MediaId}/delete")" Label="@Title" />
+            <EditButton Href="@(EditHref ?? $"media/{MediaId}/edit")" Label="@Title" />
+            <DeleteButton Href="@(DeleteHref ?? $"media/{MediaId}/delete")" Label="@Title" />
         </TableActions>
     }
 }
@@ -50,6 +50,12 @@ else
 
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
+
+    [Parameter]
+    public string? EditHref { get; set; }
+
+    [Parameter]
+    public string? DeleteHref { get; set; }
 
     // Null means the request-status lookup has not succeeded.
     // A non-null list must include both Pending and Returned requests.
