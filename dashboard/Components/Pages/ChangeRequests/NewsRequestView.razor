@@ -1,60 +1,98 @@
 @using System.Text.Json
 @using ApiContracts.ChangeRequests
 @using ApiContracts.News
+@using Dashboard.Services.Loading
+@using Dashboard.Services.News
+@inject INewsReader NewsReader
+@implements IDisposable
 
 <section aria-labelledby="news-request-heading">
     <h2 id="news-request-heading" class="h3">Proposed news</h2>
 
-    @if (payloadError is not null)
+    @if (IsDelete)
     {
-        <StatusMessage IsError="true"
-                       Title="The proposed news data could not be displayed.">
-            <p>@payloadError</p>
-        </StatusMessage>
+        <p>
+            Delete the published news item with
+            Id <strong>@Request.TargetId</strong>.
+        </p>
+
+        <p>
+            The news and its files remain unchanged
+            until the Main Admin approves this request.
+        </p>
+
+        <CurrentNewsPanel Heading="Item to be deleted"
+                          News="@currentNews"
+                          ErrorMessage="@currentNewsError" />
     }
-    else if (payload is not null)
+    else
     {
-        <Card>
-            <RequestPreviewAccordion FilesTitle="@FilesTitle"
-                                     RemoveTopBorder="true">
-                <EnglishContent>
-                    @LanguageText(payload.Title.En, payload.Text.En)
-                </EnglishContent>
+        @if (IsUpdate)
+        {
+            <CurrentNewsPanel Heading="Currently published"
+                              News="@currentNews"
+                              ErrorMessage="@currentNewsError" />
+        }
 
-                <SpanishContent>
-                    @LanguageText(payload.Title.Es, payload.Text.Es)
-                </SpanishContent>
+        @if (payloadError is not null)
+        {
+            <StatusMessage IsError="true"
+                           Title="The proposed news data could not be displayed.">
+                <p>@payloadError</p>
+            </StatusMessage>
+        }
+        else if (payload is not null)
+        {
+            <Card>
+                <RequestPreviewAccordion FilesTitle="@FilesTitle"
+                                         RemoveTopBorder="true">
+                    <EnglishContent>
+                        @LanguageText(payload.Title.En, payload.Text.En)
+                    </EnglishContent>
 
-                <FrenchContent>
-                    @LanguageText(payload.Title.Fr, payload.Text.Fr)
-                </FrenchContent>
+                    <SpanishContent>
+                        @LanguageText(payload.Title.Es, payload.Text.Es)
+                    </SpanishContent>
 
-                <FilesContent>
-                    @if (payload.Files.Count == 0)
-                    {
-                        <p class="mb-0">No files.</p>
-                    }
+                    <FrenchContent>
+                        @LanguageText(payload.Title.Fr, payload.Text.Fr)
+                    </FrenchContent>
 
-                    @foreach (NewsPayloadFileDto file in payload.Files)
-                    {
-                        <div class="news-file">
-                            <dl class="row">
-                                <dt class="col-sm-4">Original file name</dt>
-                                <dd class="col-sm-8">@file.OriginalFileName</dd>
+                    <FilesContent>
+                        @if (payload.Files.Count == 0)
+                        {
+                            <p class="mb-0">No files.</p>
+                        }
 
-                                <dt class="col-sm-4">Content type</dt>
-                                <dd class="col-sm-8">@file.ContentType</dd>
-                            </dl>
+                        @foreach (NewsPayloadFileDto file in payload.Files)
+                        {
+                            <div class="news-file">
+                                <dl class="row">
+                                    <dt class="col-sm-4">
+                                        Original file name
+                                    </dt>
+                                    <dd class="col-sm-8">
+                                        @file.OriginalFileName
+                                    </dd>
 
-                            <MediaFilePreview
-                                Url="@FileUrl(Request.Id, file.StoredFileName)"
-                                ContentType="@file.ContentType"
-                                FileName="@file.OriginalFileName" />
-                        </div>
-                    }
-                </FilesContent>
-            </RequestPreviewAccordion>
-        </Card>
+                                    <dt class="col-sm-4">
+                                        Content type
+                                    </dt>
+                                    <dd class="col-sm-8">
+                                        @file.ContentType
+                                    </dd>
+                                </dl>
+
+                                <MediaFilePreview
+                                    Url="@FileUrl(Request.Id, file.StoredFileName)"
+                                    ContentType="@file.ContentType"
+                                    FileName="@file.OriginalFileName" />
+                            </div>
+                        }
+                    </FilesContent>
+                </RequestPreviewAccordion>
+            </Card>
+        }
     }
 </section>
 
@@ -68,8 +106,29 @@
     private static readonly JsonSerializerOptions JsonOptions =
         new(JsonSerializerDefaults.Web);
 
+    private readonly PageLoader<NewsDto> currentNewsLoader = new();
+
     private NewsPayloadDto? payload;
     private string? payloadError;
+
+    private NewsDto? currentNews => currentNewsLoader.Data;
+
+    private string? currentNewsError =>
+        Request.TargetId is null or <= 0
+            ? "The request does not identify a published news item."
+            : currentNewsLoader.ErrorMessage;
+
+    private bool IsDelete =>
+        string.Equals(
+            Request.Type,
+            "Delete",
+            StringComparison.OrdinalIgnoreCase);
+
+    private bool IsUpdate =>
+        string.Equals(
+            Request.Type,
+            "Update",
+            StringComparison.OrdinalIgnoreCase);
 
     private string FilesTitle =>
         $"Files ({payload?.Files.Count ?? 0})";
@@ -79,13 +138,19 @@
         payload = null;
         payloadError = null;
 
+        // Delete requests identify the published item without a payload.
+        if (IsDelete)
+        {
+            return;
+        }
+
         if (!string.Equals(
                 Request.Type,
                 "Create",
-                StringComparison.OrdinalIgnoreCase))
+                StringComparison.OrdinalIgnoreCase) &&
+            !IsUpdate)
         {
-            payloadError =
-                "Only requests that add news can be shown for now.";
+            payloadError = "The news request type is not supported.";
             return;
         }
 
@@ -100,7 +165,10 @@
         {
             payload = json.Deserialize<NewsPayloadDto>(JsonOptions);
 
-            if (payload?.Files is null)
+            if (payload is null ||
+                payload.Title is null ||
+                payload.Text is null ||
+                payload.Files is null)
             {
                 payload = null;
                 payloadError =
@@ -114,6 +182,36 @@
         }
     }
 
+    protected override async Task OnParametersSetAsync()
+    {
+        // Create requests do not refer to an existing published item.
+        if (!(IsUpdate || IsDelete) ||
+            Request.TargetId is not int targetId ||
+            targetId <= 0)
+        {
+            return;
+        }
+
+        await currentNewsLoader.LoadAsync(
+            async cancellationToken =>
+            {
+                NewsDto news = await NewsReader.GetSingleAsync(
+                    targetId,
+                    cancellationToken);
+
+                if (news.Title is null ||
+                    news.Text is null ||
+                    news.Files is null)
+                {
+                    throw new InvalidOperationException(
+                        "The published news response is missing required data.");
+                }
+
+                return news;
+            },
+            "The published news could not be loaded. Please try again.");
+    }
+
     private static RenderFragment LanguageText(
         string title,
         string text) =>
@@ -124,4 +222,9 @@
             <dt>News text</dt>
             <dd class="mb-0" style="white-space: pre-wrap;">@text</dd>
         </dl>;
+
+    public void Dispose()
+    {
+        currentNewsLoader.Dispose();
+    }
 }

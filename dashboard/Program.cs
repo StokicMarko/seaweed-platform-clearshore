@@ -3,6 +3,7 @@ using Dashboard.Services;
 using Dashboard.Services.ChangeRequests;
 using Dashboard.Services.Media;
 using Dashboard.Services.MyRequests;
+using Dashboard.Services.News;
 using TabBlazor;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -59,6 +60,7 @@ builder.Services.AddHttpClient<
             builder.Configuration["BackendUrl"]!);
     });
 
+// Dashboard helper for My requests.
 builder.Services.AddHttpClient<HttpMyRequestsService>(
     client =>
     {
@@ -73,6 +75,16 @@ builder.Services.AddTransient<IMyRequestsReader>(services =>
 
 builder.Services.AddTransient<IMyMediaRequestWriter>(services =>
     services.GetRequiredService<HttpMyRequestsService>());
+
+// Reads published news for the request preview.
+builder.Services.AddHttpClient<
+    INewsReader,
+    HttpNewsReader>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
 
 builder.Services.AddTabBlazor();
 
