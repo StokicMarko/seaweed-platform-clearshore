@@ -12,4 +12,8 @@ public interface INewsWriter
         IReadOnlyList<IBrowserFile> files,
         long maximumFileBytes,
         CancellationToken cancellationToken = default);
+
+    Task<MediaSubmissionResult> RequestDeleteAsync(
+        int id,
+        CancellationToken cancellationToken = default);
 }
