@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using ApiContracts.ChangeRequests;
 using Dashboard.Models;
 using Dashboard.Services;
+using Dashboard.Services.Countries;
 using Dashboard.Services.Media;
 using Dashboard.Services.News;
 using Microsoft.AspNetCore.Components.Forms;
@@ -9,7 +10,7 @@ using Microsoft.AspNetCore.Components.Forms;
 namespace Dashboard.Services.MyRequests;
 
 public class HttpMyRequestsService(HttpClient http)
-    : IMyRequestsReader, IMyMediaRequestWriter, IMyNewsRequestWriter
+    : IMyRequestsReader, IMyMediaRequestWriter, IMyNewsRequestWriter, IMyCountryRequestWriter
 {
     public async Task<List<ChangeRequestDto>> GetManyAsync(
         CancellationToken cancellationToken = default)
@@ -97,6 +98,31 @@ public class HttpMyRequestsService(HttpClient http)
             keptFiles,
             files,
             maximumFileBytes,
+            cancellationToken);
+    }
+
+    public async Task<MediaSubmissionResult> ResubmitCountryAsync(
+        int id,
+        CountryFormData form,
+        bool keepPhoto,
+        IBrowserFile? photo,
+        long maximumFileBytes,
+        CancellationToken cancellationToken = default)
+    {
+        await using Stream? stream = photo?.OpenReadStream(
+            maximumFileBytes,
+            cancellationToken);
+
+        using MultipartFormDataContent multipart =
+            CountryRequestBuilder.Build(form, keepPhoto, photo, stream);
+
+        using HttpResponseMessage response = await http.PutAsync(
+            $"api/my-requests/{id}/country",
+            multipart,
+            cancellationToken);
+
+        return await SubmissionResponseReader.ReadAsync(
+            response,
             cancellationToken);
     }
 }

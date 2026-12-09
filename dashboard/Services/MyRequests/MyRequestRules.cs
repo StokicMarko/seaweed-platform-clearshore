@@ -10,13 +10,26 @@ public static class MyRequestRules
     public static bool IsNews(ChangeRequestDto request) =>
         string.Equals(request.TargetType, "News", StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsCountry(ChangeRequestDto request) =>
+        string.Equals(request.TargetType, "CountryDeployment", StringComparison.OrdinalIgnoreCase);
+
     public static bool CanEdit(ChangeRequestDto request) =>
-        (IsMedia(request) || IsNews(request)) &&
+        (IsMedia(request) || IsNews(request) || IsCountry(request)) &&
         string.Equals(request.Status, "Returned", StringComparison.OrdinalIgnoreCase) &&
         !string.Equals(request.Type, "Delete", StringComparison.OrdinalIgnoreCase);
 
-    public static string EditHref(ChangeRequestDto request) =>
-        IsNews(request)
-            ? $"my-requests/{request.Id}/edit-news"
-            : $"my-requests/{request.Id}/edit";
+    public static string EditHref(ChangeRequestDto request)
+    {
+        if (IsNews(request))
+        {
+            return $"my-requests/{request.Id}/edit-news";
+        }
+
+        if (IsCountry(request))
+        {
+            return $"my-requests/{request.Id}/edit-country";
+        }
+
+        return $"my-requests/{request.Id}/edit";
+    }
 }

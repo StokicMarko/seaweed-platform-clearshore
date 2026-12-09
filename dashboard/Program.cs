@@ -80,6 +80,9 @@ builder.Services.AddTransient<IMyMediaRequestWriter>(services =>
 builder.Services.AddTransient<IMyNewsRequestWriter>(services =>
     services.GetRequiredService<HttpMyRequestsService>());
 
+builder.Services.AddTransient<IMyCountryRequestWriter>(services =>
+    services.GetRequiredService<HttpMyRequestsService>());
+
 // Dashboard helper for News submissions.
 builder.Services.AddHttpClient<
     INewsWriter,

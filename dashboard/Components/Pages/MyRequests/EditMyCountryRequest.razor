@@ -1,0 +1,362 @@
+@page "/my-requests/{Id:int}/edit-country"
+@using System.Globalization
+@using System.Text.Json
+@using ApiContracts.ChangeRequests
+@using ApiContracts.Country
+@using Dashboard.Components.Pages.Countries
+@using Dashboard.Models
+@using Dashboard.Services.Countries
+@using Dashboard.Services.Loading
+@using Dashboard.Services.MyRequests
+@inject IMyRequestsReader MyRequestsReader
+@inject IMyCountryRequestWriter MyCountryRequestWriter
+@inject ICountryReader CountryReader
+@inject IUploadRulesService UploadRulesService
+@implements IDisposable
+
+<PageTitle>Edit my request</PageTitle>
+
+<PageHeading Pretitle="MY REQUESTS"
+             Title="Edit and resubmit"
+             BackUrl="@DetailsUrl"
+             BackLabel="Back to the request" />
+
+@if (loading)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">
+        Loading the request and form options...
+    </Alert>
+}
+else if (pageLoader.ErrorMessage is not null)
+{
+    <StatusMessage IsError="true" Title="The request could not be loaded.">
+        <p class="mb-0">@pageLoader.ErrorMessage</p>
+    </StatusMessage>
+
+    <ActionButton OnClick="LoadAsync">Try again</ActionButton>
+}
+else if (data is not null && data.Payload is null)
+{
+    <StatusMessage IsError="true" Title="This request cannot be edited.">
+        <p class="mb-0">
+            Only a returned country request can be edited and resubmitted.
+        </p>
+    </StatusMessage>
+}
+else if (data?.Country is CountryDto country)
+{
+    <Card>
+        <CardHeader>
+            <CardTitle>@country.Name.En (@country.CountryCode)</CardTitle>
+        </CardHeader>
+
+        <CardBody>
+            <p>
+                Correct the proposed country details and submit them again.
+                The published country stays unchanged until the Main Admin
+                approves this request.
+            </p>
+
+            <form @onsubmit="SubmitAsync"
+                  @onsubmit:preventDefault
+                  @oninput="ClearErrors"
+                  @onchange="ClearErrors"
+                  novalidate>
+
+                <CountryForm @key="pageLoader.Version"
+                             Data="@formData"
+                             CountryName="@country.Name.En"
+                             CurrentPhotoUrl="@data.PhotoUrl"
+                             KeepPhoto="@keepPhoto"
+                             KeepPhotoChanged="OnKeepPhotoChanged"
+                             HasNewPhoto="@(selectedPhoto is not null)"
+                             FieldErrors="@fieldErrors"
+                             Rules="@data.Rules"
+                             Busy="@FormUnavailable"
+                             PhotoChanged="OnPhotoChanged" />
+
+                <div class="mt-4">
+                    @if (submitting)
+                    {
+                        <p role="status" aria-live="polite">
+                            Uploading and resubmitting your change request.
+                            Please wait...
+                        </p>
+                    }
+
+                    @if (errors.Count > 0)
+                    {
+                        <StatusMessage IsError="true"
+                                       Title="The submission could not be completed:"
+                                       Errors="@errors" />
+                    }
+
+                    @if (savedRequest is not null)
+                    {
+                        <StatusMessage Title="Resubmitted for approval">
+                            <p>
+                                Status: <StatusBadge Status="@savedRequest.Status" />
+                                The Main Admin will review your corrected request.
+                            </p>
+
+                            <p class="mb-0">
+                                <a href="my-requests">Back to My requests</a>
+                            </p>
+                        </StatusMessage>
+                    }
+
+                    <ActionButton Type="submit"
+                                  Disabled="@FormUnavailable">
+                        @(submitting ? "Submitting..." : "Resubmit for approval")
+                    </ActionButton>
+
+                    <a href="@DetailsUrl" class="ms-3">Cancel</a>
+                </div>
+            </form>
+        </CardBody>
+    </Card>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly PageLoader<EditRequestData> pageLoader = new();
+
+    private EditRequestData? data => pageLoader.Data;
+
+    private bool loading => pageLoader.IsLoading;
+
+    private CountryFormData formData = new();
+    private bool keepPhoto;
+    private IBrowserFile? selectedPhoto;
+
+    private List<string> errors = new();
+    private Dictionary<string, string> fieldErrors = new();
+
+    private ChangeRequestDto? savedRequest;
+    private bool submitting;
+
+    private string DetailsUrl => $"my-requests/{Id}";
+
+    private bool FormUnavailable =>
+        loading ||
+        submitting ||
+        savedRequest is not null ||
+        data?.Payload is null;
+
+    private sealed record EditRequestData(
+        CountryPayloadDto? Payload,
+        CountryDto? Country,
+        string? PhotoUrl,
+        List<MediaUploadRuleDto> Rules);
+
+    protected override Task OnParametersSetAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        int requestedId = Id;
+
+        errors = new();
+        fieldErrors = new();
+        savedRequest = null;
+        selectedPhoto = null;
+        keepPhoto = false;
+        formData = new();
+
+        bool loaded = await pageLoader.LoadAsync(
+            async cancellationToken =>
+            {
+                ChangeRequestDetailDto request =
+                    await MyRequestsReader.GetSingleAsync(requestedId, cancellationToken);
+
+                CountryPayloadDto? payload = ReadPayload(request);
+
+                if (payload is null)
+                {
+                    return new EditRequestData(null, null, null, []);
+                }
+
+                CountryDto country = await CountryReader.GetSingleAsync(
+                    request.TargetId!.Value,
+                    cancellationToken);
+
+                List<MediaUploadRuleDto> rules = CountryFormData.PhotoRules(
+                    await UploadRulesService.GetUploadRulesAsync(cancellationToken));
+
+                if (rules.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        "The allowed photo types are unavailable.");
+                }
+
+                return new EditRequestData(
+                    payload,
+                    country,
+                    PhotoUrlOf(request, payload, country),
+                    rules);
+            },
+            "The request or form options could not be loaded. Please try again.");
+
+        if (loaded && data?.Payload is CountryPayloadDto loadedPayload)
+        {
+            formData = new CountryFormData
+            {
+                KilometersOfMesh = loadedPayload.KilometersOfMesh.ToString(
+                    CultureInfo.InvariantCulture),
+                NumberOfDevices = loadedPayload.NumberOfDevices.ToString(
+                    CultureInfo.InvariantCulture),
+                InfoEn = loadedPayload.Info.En,
+                InfoEs = loadedPayload.Info.Es,
+                InfoFr = loadedPayload.Info.Fr
+            };
+
+            keepPhoto = data.PhotoUrl is not null;
+        }
+    }
+
+    private static CountryPayloadDto? ReadPayload(ChangeRequestDetailDto request)
+    {
+        if (!MyRequestRules.IsCountry(request) ||
+            !MyRequestRules.CanEdit(request) ||
+            request.TargetId is null)
+        {
+            return null;
+        }
+
+        if (request.Payload is not JsonElement json || json.ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidOperationException("The request has no valid country data.");
+        }
+
+        CountryPayloadDto? payload = json.Deserialize<CountryPayloadDto>(JsonOptions);
+
+        if (payload?.Info is null)
+        {
+            throw new InvalidOperationException("The country data of the request is incomplete.");
+        }
+
+        return payload;
+    }
+
+    private string? PhotoUrlOf(
+        ChangeRequestDetailDto request,
+        CountryPayloadDto payload,
+        CountryDto country)
+    {
+        if (string.IsNullOrWhiteSpace(payload.PhotoStoredFileName))
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(payload.PhotoOriginalFileName))
+        {
+            return MyRequestsReader.GetFileUrl(request.Id, payload.PhotoStoredFileName);
+        }
+
+        return CountryReader.GetPhotoUrl(country);
+    }
+
+    private async Task SubmitAsync()
+    {
+        errors = new();
+        fieldErrors = new();
+
+        if (FormUnavailable || lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        fieldErrors = formData.Validate(
+            selectedPhoto is null ? null : (selectedPhoto.Name, selectedPhoto.Size),
+            data!.Rules);
+
+        if (fieldErrors.Count > 0)
+        {
+            errors.Add(
+                "Some details are missing or incorrect. " +
+                "Check the fields marked below.");
+
+            return;
+        }
+
+        long maximumFileBytes = selectedPhoto is null
+            ? 0
+            : UploadFileCheck.FindRule(selectedPhoto.Name, data.Rules)!.MaxBytes;
+
+        submitting = true;
+
+        try
+        {
+            MediaSubmissionResult result =
+                await MyCountryRequestWriter.ResubmitCountryAsync(
+                    Id,
+                    formData,
+                    keepPhoto,
+                    selectedPhoto,
+                    maximumFileBytes,
+                    lifetime.Token);
+
+            if (result.Request is not null)
+            {
+                savedRequest = result.Request;
+            }
+            else
+            {
+                errors = result.Errors;
+            }
+        }
+        catch (IOException)
+        {
+            errors.Add(
+                "The photo could not be read. Choose it again " +
+                "and check that it is within the size limit.");
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or
+            TaskCanceledException or
+            JsonException)
+        {
+            if (!lifetime.IsCancellationRequested)
+            {
+                errors.Add("The request could not be sent. Try again.");
+            }
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    private void OnKeepPhotoChanged(bool keep)
+    {
+        keepPhoto = keep;
+        errors.Clear();
+    }
+
+    private void OnPhotoChanged(IBrowserFile? photo)
+    {
+        selectedPhoto = photo;
+        errors.Clear();
+        fieldErrors.Remove("photo");
+    }
+
+    private void ClearErrors(ChangeEventArgs args)
+    {
+        errors.Clear();
+    }
+
+    public void Dispose()
+    {
+        pageLoader.Dispose();
+
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}
