@@ -1,10 +1,12 @@
 using Dashboard.Components;
 using Dashboard.Services;
 using Dashboard.Services.ChangeRequests;
+using Dashboard.Services.Countries;
 using Dashboard.Services.Media;
 using Dashboard.Services.MyRequests;
 using Dashboard.Services.News;
 using TabBlazor;
+using Dashboard.Services.Reference;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,6 +62,7 @@ builder.Services.AddHttpClient<
             builder.Configuration["BackendUrl"]!);
     });
 
+// Dashboard helper for My requests.
 builder.Services.AddHttpClient<HttpMyRequestsService>(
     client =>
     {
@@ -75,6 +78,13 @@ builder.Services.AddTransient<IMyRequestsReader>(services =>
 builder.Services.AddTransient<IMyMediaRequestWriter>(services =>
     services.GetRequiredService<HttpMyRequestsService>());
 
+builder.Services.AddTransient<IMyNewsRequestWriter>(services =>
+    services.GetRequiredService<HttpMyRequestsService>());
+
+builder.Services.AddTransient<IMyCountryRequestWriter>(services =>
+    services.GetRequiredService<HttpMyRequestsService>());
+
+// Dashboard helper for News submissions.
 builder.Services.AddHttpClient<
     INewsWriter,
     HttpNewsService>(
@@ -86,6 +96,7 @@ builder.Services.AddHttpClient<
             builder.Configuration["BackendUrl"]!);
     });
 
+// Reads the News list and individual published News items.
 builder.Services.AddHttpClient<
     INewsReader,
     HttpNewsReader>(
@@ -94,6 +105,34 @@ builder.Services.AddHttpClient<
         client.BaseAddress = new Uri(
             builder.Configuration["BackendUrl"]!);
     });
+
+builder.Services.AddHttpClient<HttpCountryService>(
+    client =>
+    {
+        client.Timeout = TimeSpan.FromMinutes(15);
+
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
+
+builder.Services.AddHttpClient<HttpReferenceService>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
+
+builder.Services.AddTransient<ICountryReader>(services =>
+    services.GetRequiredService<HttpCountryService>());
+
+builder.Services.AddTransient<ICountryWriter>(services =>
+    services.GetRequiredService<HttpCountryService>());
+
+builder.Services.AddTransient<IReferenceReader>(services =>
+    services.GetRequiredService<HttpReferenceService>());
+
+builder.Services.AddTransient<IReferenceWriter>(services =>
+    services.GetRequiredService<HttpReferenceService>());
 
 builder.Services.AddTabBlazor();
 

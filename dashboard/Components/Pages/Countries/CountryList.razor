@@ -1,0 +1,187 @@
+@page "/countries"
+@using ApiContracts.ChangeRequests
+@using ApiContracts.Country
+@using Dashboard.Components.Shared
+@using Dashboard.Services.ChangeRequests
+@using Dashboard.Services.Countries
+@using Dashboard.Services.Loading
+@inject ICountryReader CountryReader
+@inject IOpenRequestReader OpenRequestReader
+@implements IDisposable
+
+<PageTitle>Manage countries</PageTitle>
+
+<PageHeading Pretitle="COUNTRY &amp; TOTALS" Title="Manage countries">
+    <Actions>
+        <Button OnClick="LoadAsync"
+                Disabled="@loading"
+                title="Refresh"
+                aria-label="Refresh the country list">
+            <Icon IconType="DashboardIcons.Refresh"
+                  CssClass="text-secondary m-0"
+                  Animation="@(loading ? IconAnimation.Rotate : IconAnimation.None)" />
+        </Button>
+    </Actions>
+</PageHeading>
+
+<p>
+    Every country of the reference map. A country is on the map when it has
+    kilometers of mesh or devices. Changes are sent to the Main Admin for approval.
+</p>
+
+@if (countryLoader.ErrorMessage is not null)
+{
+    <StatusMessage IsError="true"
+                   Title="The countries could not be loaded.">
+        <p class="mb-0">@countryLoader.ErrorMessage</p>
+    </StatusMessage>
+}
+else if (countries is null)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">
+        Loading the countries...
+    </Alert>
+}
+else
+{
+    @if (requestLoader.IsLoading)
+    {
+        <Alert BackgroundColor="TablerColor.Info" role="status">
+            Checking open change requests...
+        </Alert>
+    }
+
+    @if (requestLoader.ErrorMessage is not null)
+    {
+        <StatusMessage IsError="true"
+                       Title="Could not check open change requests.">
+            <p class="mb-0">@requestLoader.ErrorMessage</p>
+            <p class="mb-0">
+                Edit and Add to map remain unavailable until
+                the request status can be checked.
+            </p>
+        </StatusMessage>
+    }
+
+    @if (countries.Count == 0)
+    {
+        <StatusMessage Title="No countries found.">
+            <p class="mb-0">The country list is empty.</p>
+        </StatusMessage>
+    }
+    else
+    {
+        <Card>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Country</th>
+                            <th scope="col">Code</th>
+                            <th scope="col">On the map</th>
+                            <th scope="col">Kilometers of mesh</th>
+                            <th scope="col">Devices</th>
+                            <th scope="col">Photo</th>
+                            <th scope="col">
+                                <span class="visually-hidden">Actions</span>
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (CountryDto country in SortedCountries)
+                        {
+                            <tr @key="country.Id">
+                                <td>@country.Name.En</td>
+                                <td>@country.CountryCode</td>
+
+                                <td>
+                                    @if (country.IsOnMap)
+                                    {
+                                        <Badge BackgroundColor="TablerColor.Success">On the map</Badge>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary">Not on the map</span>
+                                    }
+                                </td>
+
+                                <td>@country.KilometersOfMesh.ToString("0.##")</td>
+                                <td>@country.NumberOfDevices</td>
+
+                                <td>
+                                    @if (CountryReader.GetPhotoUrl(country) is string photoUrl)
+                                    {
+                                        <a href="@photoUrl"
+                                           target="_blank"
+                                           rel="noopener noreferrer">
+                                            Open
+                                            <span class="visually-hidden">photo of @country.Name.En</span>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary">No photo</span>
+                                    }
+                                </td>
+
+                                <td class="text-end">
+                                    <MediaRequestActions
+                                        MediaId="@country.Id"
+                                        Title="@country.Name.En"
+                                        Requests="@requestLoader.Data"
+                                        EditText="@(country.IsOnMap ? "Edit" : "Add to map")"
+                                        EditHref="@($"countries/{country.Id}/edit")"
+                                        ShowDelete="false" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </Card>
+    }
+}
+
+@code {
+    private readonly PageLoader<List<CountryDto>> countryLoader = new();
+
+    private readonly PageLoader<List<OpenRequestDto>>
+        requestLoader = new();
+
+    private List<CountryDto>? countries => countryLoader.Data;
+
+    private IEnumerable<CountryDto> SortedCountries =>
+        countries!
+            .OrderByDescending(country => country.IsOnMap)
+            .ThenBy(country => country.Name.En);
+
+    private bool loading =>
+        countryLoader.IsLoading || requestLoader.IsLoading;
+
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        Task<bool> countryTask = countryLoader.LoadAsync(
+            CountryReader.GetManyAsync,
+            "The country list could not be loaded. Please try again.");
+
+        Task<bool> requestTask = requestLoader.LoadAsync(
+            cancellationToken => OpenRequestReader.GetOpenRequestsAsync(
+                "api/countries",
+                cancellationToken),
+            "The request status could not be checked. Please try again.");
+
+        await Task.WhenAll(countryTask, requestTask);
+    }
+
+    public void Dispose()
+    {
+        countryLoader.Dispose();
+        requestLoader.Dispose();
+    }
+}

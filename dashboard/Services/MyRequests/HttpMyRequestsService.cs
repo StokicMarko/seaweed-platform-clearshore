@@ -2,13 +2,15 @@ using System.Net.Http.Json;
 using ApiContracts.ChangeRequests;
 using Dashboard.Models;
 using Dashboard.Services;
+using Dashboard.Services.Countries;
 using Dashboard.Services.Media;
+using Dashboard.Services.News;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace Dashboard.Services.MyRequests;
 
 public class HttpMyRequestsService(HttpClient http)
-    : IMyRequestsReader, IMyMediaRequestWriter
+    : IMyRequestsReader, IMyMediaRequestWriter, IMyNewsRequestWriter, IMyCountryRequestWriter
 {
     public async Task<List<ChangeRequestDto>> GetManyAsync(
         CancellationToken cancellationToken = default)
@@ -72,6 +74,50 @@ public class HttpMyRequestsService(HttpClient http)
 
         using HttpResponseMessage response = await http.PutAsync(
             $"api/my-requests/{id}/media",
+            multipart,
+            cancellationToken);
+
+        return await SubmissionResponseReader.ReadAsync(
+            response,
+            cancellationToken);
+    }
+
+    public Task<MediaSubmissionResult> ResubmitNewsAsync(
+        int id,
+        NewsFormData form,
+        IReadOnlyList<string> keptFiles,
+        IReadOnlyList<IBrowserFile> files,
+        long maximumFileBytes,
+        CancellationToken cancellationToken = default)
+    {
+        return NewsUploadSender.SendAsync(
+            http,
+            HttpMethod.Put,
+            $"api/my-requests/{id}/news",
+            form,
+            keptFiles,
+            files,
+            maximumFileBytes,
+            cancellationToken);
+    }
+
+    public async Task<MediaSubmissionResult> ResubmitCountryAsync(
+        int id,
+        CountryFormData form,
+        bool keepPhoto,
+        IBrowserFile? photo,
+        long maximumFileBytes,
+        CancellationToken cancellationToken = default)
+    {
+        await using Stream? stream = photo?.OpenReadStream(
+            maximumFileBytes,
+            cancellationToken);
+
+        using MultipartFormDataContent multipart =
+            CountryRequestBuilder.Build(form, keepPhoto, photo, stream);
+
+        using HttpResponseMessage response = await http.PutAsync(
+            $"api/my-requests/{id}/country",
             multipart,
             cancellationToken);
 

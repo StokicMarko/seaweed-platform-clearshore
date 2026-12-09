@@ -38,7 +38,7 @@ else if (request is not null)
         <StatusMessage Title="Returned for correction.">
             <p>The Main Admin returned this request. Correct it and submit it again.</p>
             <Button Type="ButtonType.Link"
-                    LinkTo="@($"my-requests/{request.Id}/edit")"
+                    LinkTo="@MyRequestRules.EditHref(request)"
                     BackgroundColor="TablerColor.Primary">
                 Edit and resubmit
             </Button>

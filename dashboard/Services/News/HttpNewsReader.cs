@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using ApiContracts.News;
+using Dashboard.Services;
 
 namespace Dashboard.Services.News;
 

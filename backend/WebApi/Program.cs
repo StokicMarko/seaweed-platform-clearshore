@@ -1,3 +1,4 @@
+using System.Globalization;
 using GrpcRepositories;
 using GrpcRepositories.Generated;
 using RepositoryContracts;
@@ -6,6 +7,9 @@ using WebApi.Registration;
 using Services;
 using Microsoft.AspNetCore.Http.Features;
 
+
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 

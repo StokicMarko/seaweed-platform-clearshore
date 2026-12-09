@@ -6,7 +6,7 @@ namespace Services;
 /// File rules and saving shared by Add News (UC01) and Edit News (UC02).
 public static class NewsUploads
 {
-    /// Max count (kept + new) and the same extension and size rules as media.
+    /// Max count (kept + new), the same extension and size rules as media, and no 3D models.
     public static void CheckFiles(
         IReadOnlyCollection<NewsUploadFile> newFiles,
         int keptCount,
@@ -21,7 +21,12 @@ public static class NewsUploads
 
         foreach (NewsUploadFile file in newFiles)
         {
-            fileValidator.Check(file.FileName, file.Length, validation);
+            MediaType? type = fileValidator.Check(file.FileName, file.Length, validation);
+
+            if (type == MediaType.Model3D)
+            {
+                validation.Add($"The file '{file.FileName}' is a 3D model. News can only have pictures and videos.");
+            }
         }
     }
 

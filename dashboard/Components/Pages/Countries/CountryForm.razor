@@ -1,0 +1,145 @@
+@using Dashboard.Models
+
+<fieldset disabled="@Busy">
+
+    <Card class="mb-3" role="group" aria-label="Map figures">
+        <CardHeader>
+            <CardTitle>Map figures</CardTitle>
+        </CardHeader>
+        <CardBody>
+            <FormField Id="kilometers"
+                       Label="Kilometers of mesh (required)"
+                       Type="number"
+                       InputMode="decimal"
+                       @bind-Value="Data.KilometersOfMesh"
+                       Error="@ErrorFor("kilometers")" />
+
+            <FormField Id="devices"
+                       Label="Number of devices (required)"
+                       Type="number"
+                       InputMode="numeric"
+                       @bind-Value="Data.NumberOfDevices"
+                       Error="@ErrorFor("devices")" />
+
+            <p class="form-hint mb-0">
+                A country with 0 kilometers and 0 devices is not shown on the map.
+            </p>
+        </CardBody>
+    </Card>
+
+    <Card class="mb-3" role="group" aria-label="Photo">
+        <CardHeader>
+            <CardTitle>Photo</CardTitle>
+        </CardHeader>
+        <CardBody>
+            @if (CurrentPhotoUrl is not null)
+            {
+                <img class="country-photo mb-2"
+                     src="@CurrentPhotoUrl"
+                     alt="Current photo of @CountryName" />
+
+                <label class="form-check">
+                    <input type="checkbox"
+                           class="form-check-input"
+                           checked="@KeepPhoto"
+                           disabled="@(Busy || HasNewPhoto)"
+                           @onchange="args => KeepPhotoChanged.InvokeAsync(args.Value is true)" />
+                    <span class="form-check-label">Keep the current photo</span>
+                </label>
+
+                <p class="form-hint" aria-live="polite">
+                    @PhotoOutcome
+                </p>
+            }
+            else
+            {
+                <p class="text-secondary">This country has no photo.</p>
+            }
+
+            <FilePicker Id="country-photo"
+                        Label="@(CurrentPhotoUrl is null ? "Photo (optional)" : "New photo (optional)")"
+                        Rules="Rules"
+                        Busy="Busy"
+                        Error="@ErrorFor("photo")"
+                        FilesChanged="OnFilesChanged" />
+        </CardBody>
+    </Card>
+
+    <div>
+        <LanguageSection Errors="FieldErrors" Legend="English" Code="en"
+                         ShowTitle="false"
+                         DescriptionLabel="Info text"
+                         DescriptionKey="info"
+                         @bind-Description="Data.InfoEn" />
+
+        <LanguageSection Errors="FieldErrors" Legend="Español" Code="es"
+                         ShowTitle="false"
+                         DescriptionLabel="Info text"
+                         DescriptionKey="info"
+                         @bind-Description="Data.InfoEs" />
+
+        <LanguageSection Errors="FieldErrors" Legend="Français" Code="fr"
+                         ShowTitle="false"
+                         DescriptionLabel="Info text"
+                         DescriptionKey="info"
+                         @bind-Description="Data.InfoFr" />
+    </div>
+
+    <p class="form-hint">
+        The info text is optional: fill it in all three languages or leave it empty in all three.
+    </p>
+
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired]
+    public CountryFormData Data { get; set; } = new();
+
+    [Parameter, EditorRequired]
+    public string CountryName { get; set; } = "";
+
+    [Parameter]
+    public string? CurrentPhotoUrl { get; set; }
+
+    [Parameter]
+    public bool KeepPhoto { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> KeepPhotoChanged { get; set; }
+
+    [Parameter]
+    public bool HasNewPhoto { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<MediaUploadRuleDto> Rules { get; set; }
+        = Array.Empty<MediaUploadRuleDto>();
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public IReadOnlyDictionary<string, string> FieldErrors { get; set; }
+        = new Dictionary<string, string>();
+
+    [Parameter]
+    public EventCallback<IBrowserFile?> PhotoChanged { get; set; }
+
+    private string PhotoOutcome =>
+        HasNewPhoto
+            ? "The new photo replaces the current one."
+            : KeepPhoto
+                ? "The current photo is kept."
+                : "The current photo will be removed.";
+
+    private Task OnFilesChanged(IReadOnlyList<IBrowserFile> files)
+    {
+        return PhotoChanged.InvokeAsync(files.FirstOrDefault());
+    }
+
+    private string? ErrorFor(string key)
+    {
+        return FieldErrors.TryGetValue(key, out string? message)
+            ? message
+            : null;
+    }
+}

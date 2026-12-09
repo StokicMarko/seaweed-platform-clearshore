@@ -6,42 +6,40 @@ namespace Dashboard.Services.News;
 
 public class HttpNewsService(HttpClient http) : INewsWriter
 {
-    public async Task<MediaSubmissionResult> AddNewsAsync(
+    public Task<MediaSubmissionResult> AddNewsAsync(
         NewsFormData form,
         IReadOnlyList<IBrowserFile> files,
         long maximumFileBytes,
         CancellationToken cancellationToken = default)
     {
-        List<(IBrowserFile File, Stream Stream)> openFiles = new();
+        return NewsUploadSender.SendAsync(
+            http,
+            HttpMethod.Post,
+            "api/news",
+            form,
+            [],
+            files,
+            maximumFileBytes,
+            cancellationToken);
+    }
 
-        try
-        {
-            foreach (IBrowserFile file in files)
-            {
-                openFiles.Add((
-                    file,
-                    file.OpenReadStream(maximumFileBytes, cancellationToken)));
-            }
-
-            using MultipartFormDataContent multipart =
-                NewsRequestBuilder.Build(form, openFiles);
-
-            using HttpResponseMessage response = await http.PostAsync(
-                "api/news",
-                multipart,
-                cancellationToken);
-
-            return await SubmissionResponseReader.ReadAsync(
-                response,
-                cancellationToken);
-        }
-        finally
-        {
-            foreach ((IBrowserFile _, Stream stream) in openFiles)
-            {
-                await stream.DisposeAsync();
-            }
-        }
+    public Task<MediaSubmissionResult> UpdateNewsAsync(
+        int id,
+        NewsFormData form,
+        IReadOnlyList<string> keptFiles,
+        IReadOnlyList<IBrowserFile> files,
+        long maximumFileBytes,
+        CancellationToken cancellationToken = default)
+    {
+        return NewsUploadSender.SendAsync(
+            http,
+            HttpMethod.Put,
+            $"api/news/{id}",
+            form,
+            keptFiles,
+            files,
+            maximumFileBytes,
+            cancellationToken);
     }
 
     public async Task<MediaSubmissionResult> RequestDeleteAsync(
