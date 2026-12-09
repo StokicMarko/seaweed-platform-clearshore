@@ -3,12 +3,13 @@ using ApiContracts.ChangeRequests;
 using Dashboard.Models;
 using Dashboard.Services;
 using Dashboard.Services.Media;
+using Dashboard.Services.News;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace Dashboard.Services.MyRequests;
 
 public class HttpMyRequestsService(HttpClient http)
-    : IMyRequestsReader, IMyMediaRequestWriter
+    : IMyRequestsReader, IMyMediaRequestWriter, IMyNewsRequestWriter
 {
     public async Task<List<ChangeRequestDto>> GetManyAsync(
         CancellationToken cancellationToken = default)
@@ -77,6 +78,25 @@ public class HttpMyRequestsService(HttpClient http)
 
         return await SubmissionResponseReader.ReadAsync(
             response,
+            cancellationToken);
+    }
+
+    public Task<MediaSubmissionResult> ResubmitNewsAsync(
+        int id,
+        NewsFormData form,
+        IReadOnlyList<string> keptFiles,
+        IReadOnlyList<IBrowserFile> files,
+        long maximumFileBytes,
+        CancellationToken cancellationToken = default)
+    {
+        return NewsUploadSender.SendAsync(
+            http,
+            HttpMethod.Put,
+            $"api/my-requests/{id}/news",
+            form,
+            keptFiles,
+            files,
+            maximumFileBytes,
             cancellationToken);
     }
 }
