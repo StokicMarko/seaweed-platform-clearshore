@@ -1,12 +1,15 @@
-<TableAction Text="Edit"
+<TableAction Text="@Text"
              Href="@Href"
              Color="TablerColor.Primary"
              Icon="DashboardIcons.Edit"
-             AriaLabel="@(Disabled ? $"Edit {Label} unavailable" : $"Edit {Label}")"
+             AriaLabel="@(Disabled ? $"{Text} {Label} unavailable" : $"{Text} {Label}")"
              Disabled="@Disabled"
              IconOnly="@IconOnly" />
 
 @code {
+    [Parameter]
+    public string Text { get; set; } = "Edit";
+
     [Parameter]
     public string Href { get; set; } = "";
 

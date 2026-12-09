@@ -1,0 +1,325 @@
+@page "/countries/{Id:int}/edit"
+@using ApiContracts.ChangeRequests
+@using ApiContracts.Country
+@using Dashboard.Models
+@using Dashboard.Services.ChangeRequests
+@using Dashboard.Services.Countries
+@using Dashboard.Services.Loading
+@inject ICountryReader CountryReader
+@inject ICountryWriter CountryWriter
+@inject IUploadRulesService UploadRulesService
+@inject IOpenRequestReader OpenRequestReader
+@implements IDisposable
+
+<PageTitle>@PageTitleText</PageTitle>
+
+<PageHeading Pretitle="COUNTRY &amp; TOTALS"
+             Title="@PageTitleText"
+             BackUrl="countries"
+             BackLabel="Back to Manage countries" />
+
+@if (loading)
+{
+    <Alert BackgroundColor="TablerColor.Info" role="status">
+        Checking availability and loading the country...
+    </Alert>
+}
+else if (pageLoader.IsBlocked)
+{
+    <ChangeBlockedMessage Title="Changes are unavailable."
+                          ItemName="country" />
+}
+else if (pageLoader.ErrorMessage is string loadingError)
+{
+    <StatusMessage IsError="true"
+                   Title="The country details could not be loaded.">
+        <p>@loadingError</p>
+    </StatusMessage>
+
+    <ActionButton OnClick="LoadAsync"
+                  Disabled="@loading">
+        Try again
+    </ActionButton>
+}
+else if (data is not null)
+{
+    <Card>
+        <CardHeader>
+            <CardTitle>@data.Country.Name.En (@data.Country.CountryCode)</CardTitle>
+        </CardHeader>
+
+        <CardBody>
+            <p>
+                @if (data.Country.IsOnMap)
+                {
+                    <span>Change the map figures, the photo or the info text.</span>
+                }
+                else
+                {
+                    <span>Enter the map figures to add this country to the map.</span>
+                }
+                The published country stays unchanged until the Main Admin
+                approves this request.
+            </p>
+
+            <form @onsubmit="SubmitAsync"
+                  @onsubmit:preventDefault
+                  @oninput="ClearErrors"
+                  @onchange="ClearErrors"
+                  novalidate>
+
+                <CountryForm @key="pageLoader.Version"
+                             Data="@formData"
+                             CountryName="@data.Country.Name.En"
+                             CurrentPhotoUrl="@data.PhotoUrl"
+                             KeepPhoto="@keepPhoto"
+                             KeepPhotoChanged="OnKeepPhotoChanged"
+                             HasNewPhoto="@(selectedPhoto is not null)"
+                             FieldErrors="@fieldErrors"
+                             Rules="@data.Rules"
+                             Busy="@FormUnavailable"
+                             PhotoChanged="OnPhotoChanged" />
+
+                <div class="mt-4">
+                    @if (submitting)
+                    {
+                        <p role="status" aria-live="polite">
+                            Uploading and submitting your change request.
+                            Please wait...
+                        </p>
+                    }
+
+                    @if (errors.Count > 0)
+                    {
+                        <StatusMessage IsError="true"
+                                       Title="The submission could not be completed:"
+                                       Errors="@errors" />
+                    }
+
+                    @if (savedRequest is not null)
+                    {
+                        <StatusMessage Title="Submitted for approval">
+                            <p>
+                                Status: <StatusBadge Status="Pending" />
+                                The published country stays unchanged until
+                                the Main Admin approves this request.
+                            </p>
+
+                            <p>
+                                <a href="countries">Back to Manage countries</a>
+                            </p>
+                        </StatusMessage>
+                    }
+
+                    <ActionButton Type="submit"
+                                  Disabled="@FormUnavailable">
+                        @(submitting ? "Submitting..." : "Submit")
+                    </ActionButton>
+
+                    <a href="countries" class="ms-3">
+                        Cancel and return to Manage countries
+                    </a>
+                </div>
+            </form>
+        </CardBody>
+    </Card>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly PageLoader<EditPageData> pageLoader = new();
+
+    private EditPageData? data => pageLoader.Data;
+
+    private bool loading => pageLoader.IsLoading;
+
+    private CountryFormData formData = new();
+    private bool keepPhoto;
+    private IBrowserFile? selectedPhoto;
+
+    private List<string> errors = new();
+    private Dictionary<string, string> fieldErrors = new();
+
+    private ChangeRequestDto? savedRequest;
+    private bool submitting;
+
+    private string PageTitleText =>
+        data is not null && !data.Country.IsOnMap
+            ? "Add to map"
+            : "Edit country";
+
+    private bool FormUnavailable =>
+        loading ||
+        pageLoader.IsBlocked ||
+        submitting ||
+        savedRequest is not null ||
+        data is null ||
+        pageLoader.ErrorMessage is not null;
+
+    private sealed record EditPageData(
+        CountryDto Country,
+        string? PhotoUrl,
+        List<MediaUploadRuleDto> Rules);
+
+    protected override Task OnParametersSetAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        int requestedId = Id;
+
+        errors = new();
+        fieldErrors = new();
+        savedRequest = null;
+        selectedPhoto = null;
+        keepPhoto = false;
+        formData = new();
+
+        bool loaded = await pageLoader.LoadAsync(
+            async cancellationToken =>
+            {
+                await OpenRequestReader.EnsureCanChangeAsync(
+                    "api/countries",
+                    requestedId,
+                    cancellationToken);
+
+                CountryDto country = await CountryReader.GetSingleAsync(
+                    requestedId,
+                    cancellationToken);
+
+                List<MediaUploadRuleDto> rules = CountryFormData.PhotoRules(
+                    await UploadRulesService.GetUploadRulesAsync(cancellationToken));
+
+                if (rules.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        "The allowed photo types are unavailable.");
+                }
+
+                return new EditPageData(
+                    country,
+                    CountryReader.GetPhotoUrl(country),
+                    rules);
+            },
+            "The country details or permission to change this country " +
+            "could not be checked. Please try again.");
+
+        if (loaded && data is not null)
+        {
+            formData = new CountryFormData
+            {
+                KilometersOfMesh = data.Country.KilometersOfMesh.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture),
+                NumberOfDevices = data.Country.NumberOfDevices.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture),
+                InfoEn = data.Country.Info.En,
+                InfoEs = data.Country.Info.Es,
+                InfoFr = data.Country.Info.Fr
+            };
+
+            keepPhoto = data.PhotoUrl is not null;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        errors = new();
+        fieldErrors = new();
+
+        if (FormUnavailable || lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        fieldErrors = formData.Validate(
+            selectedPhoto is null ? null : (selectedPhoto.Name, selectedPhoto.Size),
+            data!.Rules);
+
+        if (fieldErrors.Count > 0)
+        {
+            errors.Add(
+                "Some details are missing or incorrect. " +
+                "Check the fields marked below.");
+
+            return;
+        }
+
+        long maximumFileBytes = selectedPhoto is null
+            ? 0
+            : UploadFileCheck.FindRule(selectedPhoto.Name, data.Rules)!.MaxBytes;
+
+        submitting = true;
+
+        try
+        {
+            MediaSubmissionResult result =
+                await CountryWriter.UpdateCountryAsync(
+                    Id,
+                    formData,
+                    keepPhoto,
+                    selectedPhoto,
+                    maximumFileBytes,
+                    lifetime.Token);
+
+            if (result.Request is not null)
+            {
+                savedRequest = result.Request;
+            }
+            else
+            {
+                errors = result.Errors;
+            }
+        }
+        catch (IOException)
+        {
+            errors.Add(
+                "The photo could not be read. Choose it again " +
+                "and check that it is within the size limit.");
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or
+            TaskCanceledException or
+            System.Text.Json.JsonException)
+        {
+            if (!lifetime.IsCancellationRequested)
+            {
+                errors.Add("The request could not be sent. Try again.");
+            }
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    private void OnKeepPhotoChanged(bool keep)
+    {
+        keepPhoto = keep;
+        errors.Clear();
+    }
+
+    private void OnPhotoChanged(IBrowserFile? photo)
+    {
+        selectedPhoto = photo;
+        errors.Clear();
+        fieldErrors.Remove("photo");
+    }
+
+    private void ClearErrors(ChangeEventArgs args)
+    {
+        errors.Clear();
+    }
+
+    public void Dispose()
+    {
+        pageLoader.Dispose();
+
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}
