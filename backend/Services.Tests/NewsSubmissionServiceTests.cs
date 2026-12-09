@@ -109,6 +109,17 @@ public class NewsSubmissionServiceTests
     }
 
     [Fact]
+    public async Task Refuses_a_3d_model_and_saves_nothing()
+    {
+        ValidationFailedException error = await Assert.ThrowsAsync<ValidationFailedException>(() =>
+            Service(_files, _requests).SubmitAsync(Command("a.png", "boom.glb"), CancellationToken.None));
+
+        Assert.Contains(error.Errors, message => message.Contains("3D model"));
+        Assert.Empty(_files.Saved);
+        Assert.Empty(_requests.Requests);
+    }
+
+    [Fact]
     public async Task Refuses_an_unsupported_file_and_saves_nothing()
     {
         await Assert.ThrowsAsync<ValidationFailedException>(() =>

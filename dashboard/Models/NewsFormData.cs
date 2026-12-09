@@ -12,6 +12,13 @@ public class NewsFormData
     public string TextEs { get; set; } = "";
     public string TextFr { get; set; } = "";
 
+    public static List<MediaUploadRuleDto> AllowedRules(IEnumerable<MediaUploadRuleDto> rules)
+    {
+        return rules
+            .Where(rule => rule.MediaType != "Model3D")
+            .ToList();
+    }
+
     public Dictionary<string, string> Validate(
         IReadOnlyList<(string Name, long Size)> files,
         IReadOnlyList<MediaUploadRuleDto> rules,
