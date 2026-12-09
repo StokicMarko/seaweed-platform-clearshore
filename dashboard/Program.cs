@@ -5,6 +5,7 @@ using Dashboard.Services.Media;
 using Dashboard.Services.MyRequests;
 using Dashboard.Services.News;
 using TabBlazor;
+using Dashboard.Services.Reference;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -97,6 +98,19 @@ builder.Services.AddHttpClient<
         client.BaseAddress = new Uri(
             builder.Configuration["BackendUrl"]!);
     });
+
+builder.Services.AddHttpClient<HttpReferenceService>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
+
+builder.Services.AddTransient<IReferenceReader>(services =>
+    services.GetRequiredService<HttpReferenceService>());
+
+builder.Services.AddTransient<IReferenceWriter>(services =>
+    services.GetRequiredService<HttpReferenceService>());
 
 builder.Services.AddTabBlazor();
 
