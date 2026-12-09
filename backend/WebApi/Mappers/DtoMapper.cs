@@ -51,6 +51,7 @@ public static class DtoMapper //translator for Tier 2 to Tier 1
 
     private static NewsFileDto ToDto(int newsId, MediaFile file) => new()
     {
+        StoredFileName = file.StoredFileName,
         FileName = file.OriginalFileName,
         ContentType = file.ContentType,
         FileUrl = $"/api/news/{newsId}/files/{Uri.EscapeDataString(file.StoredFileName)}"
