@@ -1,0 +1,16 @@
+using Dashboard.Models;
+using Dashboard.Services.Media;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace Dashboard.Services.Countries;
+
+public interface ICountryWriter
+{
+    Task<MediaSubmissionResult> UpdateCountryAsync(
+        int id,
+        CountryFormData form,
+        bool keepPhoto,
+        IBrowserFile? photo,
+        long maximumFileBytes,
+        CancellationToken cancellationToken = default);
+}
