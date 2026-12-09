@@ -186,7 +186,7 @@ else if (data is not null)
                     cancellationToken);
 
                 List<MediaUploadRuleDto> rules =
-                    (await UploadRulesService.GetUploadRulesAsync(
+                    NewsFormData.AllowedRules(await UploadRulesService.GetUploadRulesAsync(
                         cancellationToken))
                     .Where(rule =>
                         rule.MaxBytes > 0 &&
@@ -203,6 +203,7 @@ else if (data is not null)
                     .Select(file => new KeepableFile(
                         file.StoredFileName,
                         file.FileName,
+                        file.ContentType,
                         NewsReader.GetFileUrl(file)))
                     .ToList();
 

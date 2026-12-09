@@ -128,7 +128,7 @@
         try
         {
             rules =
-                (await UploadRulesService.GetUploadRulesAsync(
+                NewsFormData.AllowedRules(await UploadRulesService.GetUploadRulesAsync(
                     lifetime.Token))
                 .Where(rule =>
                     rule.MaxBytes > 0 &&
