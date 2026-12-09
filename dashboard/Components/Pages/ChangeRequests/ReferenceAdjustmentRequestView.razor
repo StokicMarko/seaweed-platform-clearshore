@@ -1,0 +1,133 @@
+@using System.Text.Json
+@using ApiContracts.ChangeRequests
+@using ApiContracts.Reference
+
+<section aria-labelledby="reference-adjustment-heading">
+    <h2 id="reference-adjustment-heading" class="h3">
+        Proposed reference adjustment
+    </h2>
+
+    @if (payloadError is not null)
+    {
+        <StatusMessage IsError="true"
+                       Title="The proposed adjustment could not be displayed.">
+            <p>@payloadError</p>
+        </StatusMessage>
+    }
+    else if (payload is not null)
+    {
+        <p>
+            The published reference total stays unchanged until
+            the Main Admin approves this request.
+        </p>
+
+        <Card>
+            <CardHeader>
+                <CardTitle>Proposed kilometer adjustment</CardTitle>
+            </CardHeader>
+
+            <CardBody>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Direction</dt>
+                    <dd class="col-sm-8">
+                        @(payload.KilometersChanged > 0
+                            ? "Add kilometers"
+                            : "Subtract kilometers")
+                    </dd>
+
+                    <dt class="col-sm-4">Kilometers</dt>
+                    <dd class="col-sm-8">
+                        @AmountText km
+                    </dd>
+
+                    <dt class="col-sm-4">Effect on the total</dt>
+                    <dd class="col-sm-8 mb-0">
+                        @EffectText
+                    </dd>
+                </dl>
+            </CardBody>
+        </Card>
+
+        <p class="mt-3 mb-0">
+            This request has no files or translated text.
+            The backend checks the adjustment again before approval.
+        </p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public ChangeRequestDetailDto Request { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Func<int, string, string> FileUrl { get; set; } = default!;
+
+    private static readonly JsonSerializerOptions JsonOptions =
+        new(JsonSerializerDefaults.Web);
+
+    private ReferenceAdjustmentPayloadDto? payload;
+    private string? payloadError;
+
+    private string AmountText =>
+        payload is null
+            ? ""
+            : payload.KilometersChanged.ToString().TrimStart('-');
+
+    private string EffectText =>
+        payload is null
+            ? ""
+            : payload.KilometersChanged > 0
+                ? $"Increase the reference total by {AmountText} km."
+                : $"Decrease the reference total by {AmountText} km.";
+
+    protected override void OnParametersSet()
+    {
+        payload = null;
+        payloadError = null;
+
+        if (!string.Equals(
+                Request.Type,
+                "Create",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            payloadError =
+                "Only requests that add a reference adjustment can be displayed.";
+            return;
+        }
+
+        if (Request.Payload is not JsonElement json ||
+            json.ValueKind != JsonValueKind.Object)
+        {
+            payloadError =
+                "The request has no valid reference adjustment payload.";
+            return;
+        }
+
+        try
+        {
+            ReferenceAdjustmentPayloadDto? proposedAdjustment =
+                json.Deserialize<ReferenceAdjustmentPayloadDto>(JsonOptions);
+
+            if (proposedAdjustment is null)
+            {
+                payloadError =
+                    "The reference adjustment payload is missing.";
+                return;
+            }
+
+            if (proposedAdjustment.KilometersChanged == 0)
+            {
+                payloadError =
+                    "The proposed kilometer adjustment must not be zero.";
+                return;
+            }
+
+            payload = proposedAdjustment;
+        }
+        catch (JsonException)
+        {
+            payloadError =
+                "The reference adjustment payload does not match the expected format.";
+        }
+    }
+}
