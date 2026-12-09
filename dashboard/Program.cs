@@ -60,6 +60,7 @@ builder.Services.AddHttpClient<
             builder.Configuration["BackendUrl"]!);
     });
 
+// Dashboard helper for My requests.
 builder.Services.AddHttpClient<HttpMyRequestsService>(
     client =>
     {
@@ -75,6 +76,7 @@ builder.Services.AddTransient<IMyRequestsReader>(services =>
 builder.Services.AddTransient<IMyMediaRequestWriter>(services =>
     services.GetRequiredService<HttpMyRequestsService>());
 
+// Dashboard helper for News submissions.
 builder.Services.AddHttpClient<
     INewsWriter,
     HttpNewsService>(
@@ -86,6 +88,7 @@ builder.Services.AddHttpClient<
             builder.Configuration["BackendUrl"]!);
     });
 
+// Reads the News list and individual published News items.
 builder.Services.AddHttpClient<
     INewsReader,
     HttpNewsReader>(

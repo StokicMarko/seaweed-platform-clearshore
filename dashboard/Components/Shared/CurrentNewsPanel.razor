@@ -1,0 +1,90 @@
+@using ApiContracts.News
+@using Dashboard.Components.Pages
+@using Dashboard.Services.News
+@inject INewsReader NewsReader
+
+<Card class="mb-3" role="region" aria-label="@Heading">
+    <CardHeader>
+        <CardTitle>@Heading</CardTitle>
+    </CardHeader>
+
+    <CardBody>
+        @if (ErrorMessage is not null)
+        {
+            <p role="status" class="mb-0">@ErrorMessage</p>
+        }
+        else if (News is null)
+        {
+            <p role="status" class="mb-0">
+                Loading the published item...
+            </p>
+        }
+        else
+        {
+            <RequestPreviewAccordion FilesTitle="@FilesTitle"
+                                     RemoveTopBorder="true">
+                <EnglishContent>
+                    @LanguageText(News.Title.En, News.Text.En)
+                </EnglishContent>
+
+                <SpanishContent>
+                    @LanguageText(News.Title.Es, News.Text.Es)
+                </SpanishContent>
+
+                <FrenchContent>
+                    @LanguageText(News.Title.Fr, News.Text.Fr)
+                </FrenchContent>
+
+                <FilesContent>
+                    @if (News.Files.Count == 0)
+                    {
+                        <p class="mb-0">No files.</p>
+                    }
+
+                    @foreach (NewsFileDto file in News.Files)
+                    {
+                        <div class="mb-3">
+                            <dl class="row">
+                                <dt class="col-sm-4">File name</dt>
+                                <dd class="col-sm-8">@file.FileName</dd>
+
+                                <dt class="col-sm-4">Content type</dt>
+                                <dd class="col-sm-8">@file.ContentType</dd>
+                            </dl>
+
+                            <MediaFilePreview
+                                Url="@NewsReader.GetFileUrl(file)"
+                                ContentType="@file.ContentType"
+                                FileName="@file.FileName" />
+                        </div>
+                    }
+                </FilesContent>
+            </RequestPreviewAccordion>
+        }
+    </CardBody>
+</Card>
+
+@code {
+    [Parameter]
+    public string Heading { get; set; } = "Published item";
+
+    [Parameter]
+    public NewsDto? News { get; set; }
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    private string FilesTitle =>
+        $"Files ({News?.Files.Count ?? 0})";
+
+    private static RenderFragment LanguageText(
+        string title,
+        string text) =>
+        @<dl class="mb-0">
+            <dt>Title</dt>
+            <dd>@title</dd>
+
+            <dt>News text</dt>
+            <dd class="mb-0" style="white-space: pre-wrap;">@text</dd>
+        </dl>;
+}

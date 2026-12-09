@@ -1,0 +1,39 @@
+<div class="request-preview-accordion @(RemoveTopBorder ? "remove-top-border" : "")">
+    <Accordion MultipleOpen="true">
+        <AccordionItem Title="English" Expanded="true">
+            @EnglishContent
+        </AccordionItem>
+
+        <AccordionItem Title="Español" Expanded="true">
+            @SpanishContent
+        </AccordionItem>
+
+        <AccordionItem Title="Français" Expanded="true">
+            @FrenchContent
+        </AccordionItem>
+
+        <AccordionItem Title="@FilesTitle" Expanded="true">
+            @FilesContent
+        </AccordionItem>
+    </Accordion>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public RenderFragment? EnglishContent { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? SpanishContent { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? FrenchContent { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? FilesContent { get; set; }
+
+    [Parameter]
+    public string FilesTitle { get; set; } = "Files";
+
+    [Parameter]
+    public bool RemoveTopBorder { get; set; }
+}
