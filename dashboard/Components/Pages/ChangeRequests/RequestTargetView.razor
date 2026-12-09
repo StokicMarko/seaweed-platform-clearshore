@@ -2,12 +2,15 @@
 
 @if (ViewType is not null)
 {
-    <DynamicComponent Type="@ViewType" Parameters="@ViewParameters" />
+    <DynamicComponent Type="@ViewType"
+                      Parameters="@ViewParameters" />
 }
 else
 {
     <StatusMessage Title="Details view unavailable.">
-        <p class="mb-0">A details view for @Request.TargetType has not been added yet.</p>
+        <p>
+            A details view for @Request.TargetType has not been added yet.
+        </p>
     </StatusMessage>
 }
 
@@ -22,15 +25,17 @@ else
         new(StringComparer.OrdinalIgnoreCase)
         {
             ["Media"] = typeof(MediaRequestView),
-            ["News"] = typeof(NewsRequestView)
+            ["News"] = typeof(NewsRequestView),
+            ["CountryDeployment"] = typeof(CountryRequestView)
         };
 
     private Type? ViewType =>
         ViewsByTarget.GetValueOrDefault(Request.TargetType);
 
-    private Dictionary<string, object> ViewParameters => new()
-    {
-        [nameof(Request)] = Request,
-        [nameof(FileUrl)] = FileUrl
-    };
+    private Dictionary<string, object> ViewParameters =>
+        new()
+        {
+            [nameof(Request)] = Request,
+            [nameof(FileUrl)] = FileUrl
+        };
 }
