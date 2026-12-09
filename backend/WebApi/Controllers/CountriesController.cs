@@ -30,6 +30,13 @@ public class CountriesController(
         return countries.Select(DtoMapper.ToDto).ToList();
     }
 
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<CountryDto>> GetSingle([FromRoute] int id)
+    {
+        CountryDeployment country = await countryRepository.GetSingleAsync(id);
+        return DtoMapper.ToDto(country);
+    }
+
     // The published photo of one country.
     [HttpGet("{id:int}/photo")]
     public async Task GetPhoto([FromRoute] int id)
