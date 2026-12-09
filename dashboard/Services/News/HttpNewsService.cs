@@ -41,4 +41,17 @@ public class HttpNewsService(HttpClient http) : INewsWriter
             maximumFileBytes,
             cancellationToken);
     }
+
+    public async Task<MediaSubmissionResult> RequestDeleteAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        using HttpResponseMessage response = await http.DeleteAsync(
+            $"api/news/{id}",
+            cancellationToken);
+
+        return await SubmissionResponseReader.ReadAsync(
+            response,
+            cancellationToken);
+    }
 }

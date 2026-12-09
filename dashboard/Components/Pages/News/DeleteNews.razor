@@ -1,0 +1,232 @@
+@page "/news/{Id:int}/delete"
+@using ApiContracts.ChangeRequests
+@using ApiContracts.News
+@using Dashboard.Components.Shared
+@using Dashboard.Services.ChangeRequests
+@using Dashboard.Services.Loading
+@using Dashboard.Services.News
+@inject INewsReader NewsReader
+@inject INewsWriter NewsWriter
+@inject IOpenRequestReader OpenRequestReader
+@implements IDisposable
+
+<PageTitle>Delete news</PageTitle>
+
+<PageHeading Pretitle="CONTENT OPERATIONS"
+             Title="Delete news"
+             BackUrl="news"
+             BackLabel="Back to Manage news" />
+
+@if (loading)
+{
+    <p role="status" class="text-secondary">
+        Checking whether this news item can be changed...
+    </p>
+}
+else if (pageLoader.IsBlocked)
+{
+    <ChangeBlockedMessage Title="Deletion is unavailable."
+                          ItemName="news item" />
+}
+else if (pageLoader.ErrorMessage is string loadingError)
+{
+    <StatusMessage IsError="true"
+                   Title="The news details could not be loaded.">
+        <p>@loadingError</p>
+    </StatusMessage>
+
+    <ActionButton OnClick="LoadAsync"
+                  Disabled="@loading">
+        Try again
+    </ActionButton>
+}
+else if (news is not null)
+{
+    <Card>
+        <CardHeader>
+            <CardTitle>Confirm deletion request</CardTitle>
+        </CardHeader>
+
+        <CardBody>
+            <Alert BackgroundColor="TablerColor.Warning">
+                Deletion creates a pending change request.
+                The published news and its files remain available
+                until the Main Admin approves the request.
+            </Alert>
+
+            <dl class="row">
+                <dt class="col-sm-3">Id</dt>
+                <dd class="col-sm-9">@news.Id</dd>
+
+                <dt class="col-sm-3">Title (EN)</dt>
+                <dd class="col-sm-9">@news.Title.En</dd>
+
+                <dt class="col-sm-3">Title (ES)</dt>
+                <dd class="col-sm-9">@news.Title.Es</dd>
+
+                <dt class="col-sm-3">Title (FR)</dt>
+                <dd class="col-sm-9">@news.Title.Fr</dd>
+
+                <dt class="col-sm-3">Files</dt>
+                <dd class="col-sm-9">
+                    @if (news.Files.Count == 0)
+                    {
+                        <span class="text-secondary">No files</span>
+                    }
+
+                    @foreach (NewsFileDto file in news.Files)
+                    {
+                        <a class="d-block"
+                           href="@NewsReader.GetFileUrl(file)"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            @file.FileName
+                        </a>
+                    }
+                </dd>
+
+                <dt class="col-sm-3">Published</dt>
+                <dd class="col-sm-9">
+                    @news.PublishedAt.ToString("yyyy-MM-dd HH:mm")
+                </dd>
+            </dl>
+
+            @if (errors.Count > 0)
+            {
+                <StatusMessage IsError="true"
+                               Title="The deletion request could not be sent:"
+                               Errors="@errors" />
+            }
+
+            @if (savedRequest is not null)
+            {
+                <StatusMessage Title="Deletion submitted for approval">
+                    <p>
+                        Status: <StatusBadge Status="Pending" />
+                        The news stays published until the Main Admin
+                        approves this request.
+                    </p>
+
+                    <p>
+                        <a href="news">Back to Manage news</a>
+                    </p>
+                </StatusMessage>
+            }
+
+            <div class="mt-4">
+                <Button BackgroundColor="TablerColor.Danger"
+                        OnClick="SubmitAsync"
+                        Disabled="@(loading ||
+                                    submitting ||
+                                    savedRequest is not null)">
+                    @(submitting
+                        ? "Submitting..."
+                        : "Submit deletion request")
+                </Button>
+
+                <a href="news" class="ms-3">Cancel</a>
+            </div>
+        </CardBody>
+    </Card>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly PageLoader<NewsDto> pageLoader = new();
+
+    private NewsDto? news => pageLoader.Data;
+
+    private bool loading => pageLoader.IsLoading;
+
+    private ChangeRequestDto? savedRequest;
+    private List<string> errors = new();
+    private bool submitting;
+
+    protected override Task OnParametersSetAsync()
+    {
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        int requestedId = Id;
+
+        savedRequest = null;
+        errors = new();
+
+        await pageLoader.LoadAsync(
+            async cancellationToken =>
+            {
+                await OpenRequestReader.EnsureCanChangeAsync(
+                    "api/news",
+                    requestedId,
+                    cancellationToken);
+
+                return await NewsReader.GetSingleAsync(
+                    requestedId,
+                    cancellationToken);
+            },
+            "The news details or permission to change this item " +
+            "could not be checked. Please try again.");
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (loading ||
+            news is null ||
+            pageLoader.IsBlocked ||
+            submitting ||
+            savedRequest is not null ||
+            lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        errors = new();
+        submitting = true;
+
+        try
+        {
+            MediaSubmissionResult result =
+                await NewsWriter.RequestDeleteAsync(
+                    Id,
+                    lifetime.Token);
+
+            if (result.Request is not null)
+            {
+                savedRequest = result.Request;
+            }
+            else
+            {
+                errors = result.Errors;
+            }
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or
+            TaskCanceledException)
+        {
+            if (!lifetime.IsCancellationRequested)
+            {
+                errors = new()
+                {
+                    "The request could not be sent. Try again."
+                };
+            }
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        pageLoader.Dispose();
+
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}
