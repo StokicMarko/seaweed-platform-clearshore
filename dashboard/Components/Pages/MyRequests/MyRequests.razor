@@ -71,7 +71,7 @@ else if (requests is not null)
                                                    Label="@($"request {request.Id}")" />
                                     @if (MyRequestRules.CanEdit(request))
                                     {
-                                        <EditButton Href="@($"my-requests/{request.Id}/edit")"
+                                        <EditButton Href="@MyRequestRules.EditHref(request)"
                                                     Label="@($"request {request.Id}")" />
                                     }
                                 </TableActions>

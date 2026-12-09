@@ -76,6 +76,9 @@ builder.Services.AddTransient<IMyRequestsReader>(services =>
 builder.Services.AddTransient<IMyMediaRequestWriter>(services =>
     services.GetRequiredService<HttpMyRequestsService>());
 
+builder.Services.AddTransient<IMyNewsRequestWriter>(services =>
+    services.GetRequiredService<HttpMyRequestsService>());
+
 // Dashboard helper for News submissions.
 builder.Services.AddHttpClient<
     INewsWriter,
