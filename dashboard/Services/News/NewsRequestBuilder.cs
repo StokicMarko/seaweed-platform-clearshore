@@ -8,9 +8,15 @@ public static class NewsRequestBuilder
 {
     public static MultipartFormDataContent Build(
         NewsFormData form,
-        IReadOnlyList<(IBrowserFile File, Stream Stream)> files)
+        IReadOnlyList<(IBrowserFile File, Stream Stream)> files,
+        IReadOnlyList<string>? keptFiles = null)
     {
         MultipartFormDataContent multipart = new();
+
+        foreach (string storedFileName in keptFiles ?? [])
+        {
+            multipart.Add(new StringContent(storedFileName), "KeptFiles");
+        }
 
         foreach ((IBrowserFile file, Stream stream) in files)
         {
