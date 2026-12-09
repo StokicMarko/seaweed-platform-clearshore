@@ -8,8 +8,11 @@
         <span role="status">Request status unavailable</span>
 
         <TableActions>
-            <EditButton Label="@Title" Disabled="true" />
-            <DeleteButton Label="@Title" Disabled="true" />
+            <EditButton Text="@EditText" Label="@Title" Disabled="true" />
+            @if (ShowDelete)
+            {
+                <DeleteButton Label="@Title" Disabled="true" />
+            }
         </TableActions>
     </div>
 }
@@ -26,20 +29,26 @@ else
             }
 
             <p class="blocking-message">
-                An open change request blocks Edit and Delete.
+                An open change request blocks @(ShowDelete ? "Edit and Delete" : EditText).
             </p>
 
             <TableActions>
-                <EditButton Label="@Title" Disabled="true" />
-                <DeleteButton Label="@Title" Disabled="true" />
+                <EditButton Text="@EditText" Label="@Title" Disabled="true" />
+                @if (ShowDelete)
+                {
+                    <DeleteButton Label="@Title" Disabled="true" />
+                }
             </TableActions>
         </div>
     }
     else
     {
         <TableActions>
-            <EditButton Href="@(EditHref ?? $"media/{MediaId}/edit")" Label="@Title" />
-            <DeleteButton Href="@(DeleteHref ?? $"media/{MediaId}/delete")" Label="@Title" />
+            <EditButton Text="@EditText" Href="@(EditHref ?? $"media/{MediaId}/edit")" Label="@Title" />
+            @if (ShowDelete)
+            {
+                <DeleteButton Href="@(DeleteHref ?? $"media/{MediaId}/delete")" Label="@Title" />
+            }
         </TableActions>
     }
 }
@@ -56,6 +65,12 @@ else
 
     [Parameter]
     public string? DeleteHref { get; set; }
+
+    [Parameter]
+    public string EditText { get; set; } = "Edit";
+
+    [Parameter]
+    public bool ShowDelete { get; set; } = true;
 
     // Null means the request-status lookup has not succeeded.
     // A non-null list must include both Pending and Returned requests.

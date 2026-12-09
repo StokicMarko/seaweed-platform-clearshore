@@ -1,6 +1,7 @@
 using Dashboard.Components;
 using Dashboard.Services;
 using Dashboard.Services.ChangeRequests;
+using Dashboard.Services.Countries;
 using Dashboard.Services.Media;
 using Dashboard.Services.MyRequests;
 using Dashboard.Services.News;
@@ -97,6 +98,21 @@ builder.Services.AddHttpClient<
         client.BaseAddress = new Uri(
             builder.Configuration["BackendUrl"]!);
     });
+
+builder.Services.AddHttpClient<HttpCountryService>(
+    client =>
+    {
+        client.Timeout = TimeSpan.FromMinutes(15);
+
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
+
+builder.Services.AddTransient<ICountryReader>(services =>
+    services.GetRequiredService<HttpCountryService>());
+
+builder.Services.AddTransient<ICountryWriter>(services =>
+    services.GetRequiredService<HttpCountryService>());
 
 builder.Services.AddTabBlazor();
 
