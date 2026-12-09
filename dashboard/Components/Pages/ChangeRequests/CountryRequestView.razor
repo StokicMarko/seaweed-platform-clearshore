@@ -1,0 +1,288 @@
+@using System.Text.Json
+@using ApiContracts.ChangeRequests
+@using ApiContracts.Country
+@using Dashboard.Components.Pages
+@using Dashboard.Services.Countries
+@using Dashboard.Services.Loading
+@inject ICountryReader CountryReader
+@implements IDisposable
+
+<section aria-labelledby="country-request-heading">
+    <h2 id="country-request-heading" class="h3">
+        Proposed country change
+    </h2>
+
+    @if (payloadError is not null)
+    {
+        <StatusMessage IsError="true"
+                       Title="The proposed country data could not be displayed.">
+            <p>@payloadError</p>
+        </StatusMessage>
+    }
+    else if (payload is not null)
+    {
+        @if (currentCountry is not null)
+        {
+            <p>
+                Country:
+                <strong>
+                    @currentCountry.Name.En
+                    (@currentCountry.CountryCode)
+                </strong>
+            </p>
+        }
+        else
+        {
+            <p>Country item: @Request.TargetId</p>
+        }
+
+        @if (currentCountryError is string loadingError)
+        {
+            <StatusMessage IsError="true"
+                           Title="The published country could not be loaded.">
+                <p>@loadingError</p>
+            </StatusMessage>
+        }
+
+        <p>
+            The published country stays unchanged until
+            the Main Admin approves this request.
+        </p>
+
+        <Card>
+            <CardHeader>
+                <CardTitle>Proposed map figures</CardTitle>
+            </CardHeader>
+
+            <CardBody>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Kilometers of mesh</dt>
+                    <dd class="col-sm-8">
+                        @payload.KilometersOfMesh
+                    </dd>
+
+                    <dt class="col-sm-4">Number of devices</dt>
+                    <dd class="col-sm-8">
+                        @payload.NumberOfDevices
+                    </dd>
+                </dl>
+            </CardBody>
+
+            <RequestPreviewAccordion FilesTitle="Photo"
+                                     RemoveTopBorder="true">
+                <EnglishContent>
+                    @InfoText(payload.Info.En)
+                </EnglishContent>
+
+                <SpanishContent>
+                    @InfoText(payload.Info.Es)
+                </SpanishContent>
+
+                <FrenchContent>
+                    @InfoText(payload.Info.Fr)
+                </FrenchContent>
+
+                <FilesContent>
+                    @if (payload.PhotoStoredFileName is null)
+                    {
+                        <p class="mb-0">
+                            The country will have no photo after approval.
+                        </p>
+                    }
+                    else if (HasNewPhoto)
+                    {
+                        <dl class="row">
+                            <dt class="col-sm-4">
+                                Original file name
+                            </dt>
+                            <dd class="col-sm-8">
+                                @payload.PhotoOriginalFileName
+                            </dd>
+
+                            <dt class="col-sm-4">
+                                Content type
+                            </dt>
+                            <dd class="col-sm-8">
+                                @payload.PhotoContentType
+                            </dd>
+                        </dl>
+
+                        <MediaFilePreview
+                            Url="@FileUrl(Request.Id, payload.PhotoStoredFileName)"
+                            ContentType="@(payload.PhotoContentType ?? "")"
+                            FileName="@(payload.PhotoOriginalFileName ?? "")" />
+                    }
+                    else
+                    {
+                        <p>The current photo will be kept.</p>
+
+                        @if (currentCountryLoader.IsLoading)
+                        {
+                            <p role="status" class="mb-0">
+                                Loading the current photo...
+                            </p>
+                        }
+                        else if (currentCountryError is not null)
+                        {
+                            <p role="status" class="mb-0">
+                                The current photo could not be loaded.
+                            </p>
+                        }
+                        else if (currentPhotoUrl is string photoUrl)
+                        {
+                            <img class="img-fluid rounded"
+                                 src="@photoUrl"
+                                 alt="@CurrentPhotoDescription" />
+                        }
+                        else
+                        {
+                            <p role="status" class="mb-0">
+                                The current photo is unavailable.
+                            </p>
+                        }
+                    }
+                </FilesContent>
+            </RequestPreviewAccordion>
+        </Card>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public ChangeRequestDetailDto Request { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Func<int, string, string> FileUrl { get; set; } = default!;
+
+    private static readonly JsonSerializerOptions JsonOptions =
+        new(JsonSerializerDefaults.Web);
+
+    private readonly PageLoader<CountryDto> currentCountryLoader = new();
+
+    private CountryPayloadDto? payload;
+    private string? payloadError;
+
+    private CountryDto? currentCountry => currentCountryLoader.Data;
+
+    private string? currentCountryError =>
+        currentCountryLoader.ErrorMessage;
+
+    private string? currentPhotoUrl =>
+        currentCountry is null
+            ? null
+            : CountryReader.GetPhotoUrl(currentCountry);
+
+    private string CurrentPhotoDescription =>
+        currentCountry is null
+            ? "Current country photo"
+            : $"Current photo of {currentCountry.Name.En}";
+
+    private bool HasNewPhoto =>
+        payload is not null &&
+        payload.PhotoOriginalFileName is not null &&
+        payload.PhotoContentType is not null;
+
+    protected override void OnParametersSet()
+    {
+        payload = null;
+        payloadError = null;
+
+        if (!string.Equals(
+                Request.Type,
+                "Update",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            payloadError =
+                "Only requests that update a country can be displayed.";
+            return;
+        }
+
+        if (Request.TargetId is null or <= 0)
+        {
+            payloadError =
+                "The request does not identify a country.";
+            return;
+        }
+
+        if (Request.Payload is not JsonElement json ||
+            json.ValueKind != JsonValueKind.Object)
+        {
+            payloadError =
+                "The request has no valid country payload.";
+            return;
+        }
+
+        try
+        {
+            payload = json.Deserialize<CountryPayloadDto>(JsonOptions);
+
+            if (payload is null || payload.Info is null)
+            {
+                payload = null;
+                payloadError =
+                    "The country payload is missing required data.";
+                return;
+            }
+
+            bool hasPhotoMetadata =
+                payload.PhotoOriginalFileName is not null ||
+                payload.PhotoContentType is not null;
+
+            if (hasPhotoMetadata &&
+                (string.IsNullOrWhiteSpace(payload.PhotoStoredFileName) ||
+                 string.IsNullOrWhiteSpace(payload.PhotoOriginalFileName) ||
+                 string.IsNullOrWhiteSpace(payload.PhotoContentType)))
+            {
+                payload = null;
+                payloadError =
+                    "The proposed photo is missing required details.";
+            }
+        }
+        catch (JsonException)
+        {
+            payloadError =
+                "The country payload does not match CountryPayloadDto.";
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (payload is null ||
+            Request.TargetId is not int countryId)
+        {
+            return;
+        }
+
+        await currentCountryLoader.LoadAsync(
+            async cancellationToken =>
+            {
+                CountryDto country = await CountryReader.GetSingleAsync(
+                    countryId,
+                    cancellationToken);
+
+                if (country.Name is null)
+                {
+                    throw new InvalidOperationException(
+                        "The country response is missing its name.");
+                }
+
+                return country;
+            },
+            "The country details could not be loaded. Please try again.");
+    }
+
+    private static RenderFragment InfoText(string? value) =>
+        @<dl class="mb-0">
+            <dt>Info text</dt>
+            <dd class="mb-0" style="white-space: pre-wrap;">
+                @(string.IsNullOrWhiteSpace(value)
+                    ? "No info text."
+                    : value)
+            </dd>
+        </dl>;
+
+    public void Dispose()
+    {
+        currentCountryLoader.Dispose();
+    }
+}
