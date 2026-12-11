@@ -1,0 +1,31 @@
+@using ApiContracts.Users
+
+@if (Current is not null)
+{
+    <div class="user-switch m-3">
+        <ItemSelect TItem="UserDto"
+                    TValue="int"
+                    Items="Users"
+                    SelectedValue="Current.Id"
+                    SelectedValueChanged="Switch"
+                    ConvertExpression="user => user.Id"
+                    SelectedTextExpression="user => user.Name"
+                    Positioning="Positioning.Absolute"
+                    ListWidth="100%"
+                    Placement="Placement.TopStart">
+            <ListTemplate>@context.Name</ListTemplate>
+        </ItemSelect>
+        <div class="small text-secondary mt-1">Role: @RoleName(Current)</div>
+    </div>
+}
+
+@code {
+    [Parameter] public List<UserDto> Users { get; set; } = new();
+    [Parameter] public UserDto? Current { get; set; }
+    [Parameter] public EventCallback<int> OnSwitch { get; set; }
+
+    private Task Switch(int userId) => OnSwitch.InvokeAsync(userId);
+
+    private static string RoleName(UserDto user) =>
+        user.Role == "MainAdmin" ? "Main Admin" : "Staff";
+}
