@@ -7,6 +7,8 @@ using Entities;
 using ApiContracts.ChangeRequests;
 using ApiContracts.Country;
 using ApiContracts.Reference;
+using ApiContracts.Users;
+using Services;
 
 namespace WebApi.Mappers;
 
@@ -104,7 +106,14 @@ public static class DtoMapper //translator for Tier 2 to Tier 1
         IsOnMap = country.IsOnMap,
         PhotoUrl = country.PhotoStoredFileName is null ? null : $"/api/countries/{country.Id}/photo",
         Info = ToDto(country.Info)
-        
+
+    };
+
+    public static UserDto ToDto(ConfiguredUser user) => new()
+    {
+        Id = user.Id,
+        Name = user.Name,
+        Role = user.Role.ToString()
     };
     
    

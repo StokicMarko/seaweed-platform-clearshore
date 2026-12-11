@@ -4,6 +4,7 @@ using GrpcRepositories.Generated;
 using RepositoryContracts;
 using WebApi.ErrorHandling;
 using WebApi.Registration;
+using WebApi.Users;
 using Services;
 using Microsoft.AspNetCore.Http.Features;
 
@@ -35,7 +36,9 @@ builder.Services.Configure<MediaUploadOptions>(builder.Configuration.GetSection(
 builder.Services.Configure<CurrentUserOptions>(builder.Configuration.GetSection(CurrentUserOptions.SectionName));
 
 builder.Services.AddScoped<IMediaFileValidator, MediaFileValidator>();
-builder.Services.AddScoped<ICurrentUser, ConfiguredCurrentUser>();      //CHANGE WITH LOGIN
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IConfiguredUsers, ConfiguredUsers>();
+builder.Services.AddScoped<ICurrentUser, HeaderCurrentUser>();
 builder.Services.AddScoped<IMediaSubmissionService, MediaSubmissionService>();
 builder.Services.AddScoped<IChangeRequestSubmitter, ChangeRequestSubmitter>();
 builder.Services.AddScoped<IOpenRequestGuard, OpenRequestGuard>();
