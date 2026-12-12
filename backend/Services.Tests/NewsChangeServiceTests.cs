@@ -34,7 +34,7 @@ public class NewsChangeServiceTests
             _files,
             new MediaFileValidator(options),
             new OpenRequestGuard(_requests),
-            new ChangeRequestSubmitter(requestsToSave ?? _requests, _files, new FakeCurrentUser()),
+            new ChangeRequestSubmitter(requestsToSave ?? _requests, _files, new FakeCurrentUser(), new OpenRequestGuard(requestsToSave ?? _requests)),
             options);
     }
 

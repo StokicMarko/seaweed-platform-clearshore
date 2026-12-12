@@ -22,7 +22,7 @@ public class ReferenceAdjustmentServiceTests
             _reference,
             _countries,
             new OpenRequestGuard(_requests),
-            new ChangeRequestSubmitter(_requests, _files, new FakeCurrentUser()));
+            new ChangeRequestSubmitter(_requests, _files, new FakeCurrentUser(), new OpenRequestGuard(_requests)));
     }
 
     private static ReferenceAdjustmentCommand Command(AdjustmentDirection direction, decimal kilometers) =>

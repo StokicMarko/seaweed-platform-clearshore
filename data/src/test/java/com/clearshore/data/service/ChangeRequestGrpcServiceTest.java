@@ -9,7 +9,9 @@ import com.clearshore.data.repository.ChangeRequestRepository;
 import com.google.protobuf.Empty;
 import io.grpc.Status;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,6 +35,18 @@ class ChangeRequestGrpcServiceTest {
 
   private static ChangeRequestProto.ChangeRequestId id(int id) {
     return ChangeRequestProto.ChangeRequestId.newBuilder().setId(id).build();
+  }
+
+  // Helper: a valid Create message for an update of media item 5.
+  private static ChangeRequestProto.ChangeRequest createMessage() {
+    return ChangeRequestProto.ChangeRequest.newBuilder()
+        .setTargetType(ChangeRequestProto.ChangeTarget.CHANGE_TARGET_MEDIA)
+        .setType(ChangeRequestProto.ChangeType.CHANGE_TYPE_UPDATE)
+        .setTargetId(5)
+        .setPayloadJson("{}")
+        .setStatus(ChangeRequestProto.ChangeStatus.CHANGE_STATUS_PENDING)
+        .setRequestedBy(1)
+        .build();
   }
 
   @Test
@@ -76,6 +90,30 @@ class ChangeRequestGrpcServiceTest {
     service.getSingle(id(9), out);
 
     assertEquals(Status.Code.NOT_FOUND, out.code());
+  }
+
+  // Two requests for one item at the same moment: the unique index rejects the second one.
+  @Test
+  void createReportsTheUniqueIndexConflictAsAlreadyExists() {
+    when(repo.save(any())).thenThrow(new DataIntegrityViolationException("duplicate",
+        new SQLException("duplicate key value violates unique constraint", "23505")));
+    Recorder<ChangeRequestProto.ChangeRequest> out = new Recorder<>();
+
+    service.create(createMessage(), out);
+
+    assertEquals(Status.Code.ALREADY_EXISTS, out.code());
+  }
+
+  // Any other integrity error (check constraint, not null...) is still bad data, not a conflict.
+  @Test
+  void createKeepsOtherIntegrityErrorsAsInvalidArgument() {
+    when(repo.save(any())).thenThrow(new DataIntegrityViolationException("bad",
+        new SQLException("check constraint", "23514")));
+    Recorder<ChangeRequestProto.ChangeRequest> out = new Recorder<>();
+
+    service.create(createMessage(), out);
+
+    assertEquals(Status.Code.INVALID_ARGUMENT, out.code());
   }
 
   @Test
@@ -147,20 +185,20 @@ class ChangeRequestGrpcServiceTest {
   @Test
   void getManyPassesTheRequester() {
     service.getMany(ChangeRequestProto.GetManyChangeRequestsRequest.newBuilder()
-            .setRequestedBy(7)
-            .build(), new Recorder<>());
+        .setRequestedBy(7)
+        .build(), new Recorder<>());
 
     verify(repo).findFiltered(null, null, null, 7);
   }
 
   // Helper: builds the same Update message for several tests.
   private static ChangeRequestProto.UpdateChangeRequestRequest resubmit(
-          ChangeRequestProto.ChangeStatus status) {
+      ChangeRequestProto.ChangeStatus status) {
     return ChangeRequestProto.UpdateChangeRequestRequest.newBuilder()
-            .setId(1)
-            .setPayloadJson("{\"titleEn\":\"Fixed\"}")
-            .setStatus(status)
-            .build();
+        .setId(1)
+        .setPayloadJson("{\"titleEn\":\"Fixed\"}")
+        .setStatus(status)
+        .build();
   }
 
   // Normal case: a returned request gets the new payload and status.

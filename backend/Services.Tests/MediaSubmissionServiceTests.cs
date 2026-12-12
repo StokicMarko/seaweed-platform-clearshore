@@ -25,7 +25,7 @@ public class MediaSubmissionServiceTests
         new(new FakeTechnologyRepository(),
             files,
             new MediaFileValidator(UploadOptions()),
-            new ChangeRequestSubmitter(requests, files, new FakeCurrentUser()));
+            new ChangeRequestSubmitter(requests, files, new FakeCurrentUser(), new OpenRequestGuard(requests)));
 
     private static AddMediaCommand Command(
         string fileName = "photo.png", long length = 3, string? contentType = "image/png") => new()

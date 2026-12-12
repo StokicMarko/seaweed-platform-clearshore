@@ -34,7 +34,7 @@ public class NewsSubmissionServiceTests
         return new NewsSubmissionService(
             files,
             new MediaFileValidator(options),
-            new ChangeRequestSubmitter(requests, files, new FakeCurrentUser()),
+            new ChangeRequestSubmitter(requests, files, new FakeCurrentUser(), new OpenRequestGuard(requests)),
             options);
     }
 

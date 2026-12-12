@@ -36,7 +36,13 @@ public class ChangeRequestGrpcService extends ChangeRequestDataGrpc.ChangeReques
             ChangeRequest saved = changeRequestRepository.save(ChangeRequestMapper.toEntity(request));
             responseObserver.onNext(ChangeRequestMapper.toProto(saved));
             responseObserver.onCompleted();
-        } catch (IllegalArgumentException | DataIntegrityViolationException e) {
+        } catch (DataIntegrityViolationException e) {
+            // Two requests for one item at the same moment: the unique index lets only one in.
+            responseObserver.onError(UniqueViolations.isUniqueViolation(e)
+                ? Status.ALREADY_EXISTS
+                .withDescription("This item already has an open change request").asRuntimeException()
+                : Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+        } catch (IllegalArgumentException e) {
             responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (RuntimeException e) {
             log.error("Could not create the change request", e);
@@ -51,10 +57,10 @@ public class ChangeRequestGrpcService extends ChangeRequestDataGrpc.ChangeReques
         StreamObserver<ChangeRequestProto.ChangeRequestList> out) {
         try {
             List<ChangeRequest> found = changeRequestRepository.findFiltered(
-                    request.hasTargetType() ? ChangeRequestMapper.toEntity(request.getTargetType()) : null, //has... .net sent it?
-                    request.hasTargetId() ? request.getTargetId() : null,
-                    request.hasStatus() ? ChangeRequestMapper.toEntity(request.getStatus()) : null,
-                    request.hasRequestedBy() ? request.getRequestedBy() : null);
+                request.hasTargetType() ? ChangeRequestMapper.toEntity(request.getTargetType()) : null, //has... .net sent it?
+                request.hasTargetId() ? request.getTargetId() : null,
+                request.hasStatus() ? ChangeRequestMapper.toEntity(request.getStatus()) : null,
+                request.hasRequestedBy() ? request.getRequestedBy() : null);
             out.onNext(ChangeRequestMapper.toProtoList(found));
             out.onCompleted();
         } catch (IllegalArgumentException e) {
@@ -106,10 +112,10 @@ public class ChangeRequestGrpcService extends ChangeRequestDataGrpc.ChangeReques
 
     @Override
     public void update(ChangeRequestProto.UpdateChangeRequestRequest request,   //replaces the payload and status of one request (resubmit)
-                       StreamObserver<ChangeRequestProto.ChangeRequest> out) {
-                    //^ how answer: onNext sends the result
-                                // onCompleted ends the call
-                                // onError ends the call with an error instead
+        StreamObserver<ChangeRequestProto.ChangeRequest> out) {
+        //^ how answer: onNext sends the result
+        // onCompleted ends the call
+        // onError ends the call with an error instead
 
         try {
             // Convert (first) so bad status stops before the database is used.
@@ -135,7 +141,7 @@ public class ChangeRequestGrpcService extends ChangeRequestDataGrpc.ChangeReques
         } catch (RuntimeException e) {
             log.error("Could not update the change request", e);
             out.onError(Status.INTERNAL
-                    .withDescription("Could not update the change request").asRuntimeException());
+                .withDescription("Could not update the change request").asRuntimeException());
         }
     }
 
