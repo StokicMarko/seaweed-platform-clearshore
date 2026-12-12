@@ -13,6 +13,14 @@
 
 <PageHeading Pretitle="CONTENT OPERATIONS" Title="Manage media">
     <Actions>
+        <Button Type="ButtonType.Link"
+                LinkTo="media/add"
+                class="me-2">
+            <Icon IconType="DashboardIcons.Plus"
+                  CssClass="text-secondary" />
+            Add media
+        </Button>
+
         <Button OnClick="LoadAsync"
                 Disabled="@loading"
                 title="Refresh"
@@ -78,13 +86,9 @@ else
                 <table class="table table-vcenter card-table">
                     <thead>
                         <tr>
-                            <th scope="col">Id</th>
-                            <th scope="col">Title (EN)</th>
-                            <th scope="col">Title (ES)</th>
-                            <th scope="col">Title (FR)</th>
-                            <th scope="col">Technologies</th>
+                            <th scope="col">Media</th>
                             <th scope="col">Type</th>
-                            <th scope="col">File</th>
+                            <th scope="col">Technologies</th>
                             <th scope="col">Published</th>
                             <th scope="col">
                                 <span class="visually-hidden">Actions</span>
@@ -96,10 +100,26 @@ else
                         @foreach (MediaDto item in media)
                         {
                             <tr @key="item.Id">
-                                <td>@item.Id</td>
-                                <td>@item.Title.En</td>
-                                <td>@item.Title.Es</td>
-                                <td>@item.Title.Fr</td>
+                                <td class="media-cell">
+                                    <div class="text-truncate">
+                                        <strong>@item.Title.En</strong>
+                                        <span class="text-secondary small ms-1">#@item.Id</span>
+                                    </div>
+                                    <div class="text-truncate text-secondary small">
+                                        <span lang="es">@item.Title.Es</span>
+                                        ·
+                                        <span lang="fr">@item.Title.Fr</span>
+                                    </div>
+                                </td>
+
+                                <td class="text-nowrap">
+                                    <a href="@MediaReader.GetFileUrl(item)"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       title="@($"Open {item.FileName}")">
+                                        @TypeName(item.MediaType)
+                                    </a>
+                                </td>
 
                                 <td>
                                     <div class="d-flex flex-wrap gap-1">
@@ -112,21 +132,11 @@ else
                                     </div>
                                 </td>
 
-                                <td>@item.MediaType</td>
-
-                                <td>
-                                    <a href="@MediaReader.GetFileUrl(item)"
-                                       target="_blank"
-                                       rel="noopener noreferrer">
-                                        @item.FileName
-                                    </a>
+                                <td class="text-nowrap text-secondary">
+                                    @item.PublishedAt.ToString("yyyy-MM-dd")
                                 </td>
 
-                                <td class="text-nowrap">
-                                    @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
-                                </td>
-
-                                <td class="text-end">
+                                <td class="actions-cell">
                                     <MediaRequestActions
                                         MediaId="@item.Id"
                                         Title="@item.Title.En"
@@ -170,6 +180,16 @@ else
             "The request status could not be checked. Please try again.");
 
         await Task.WhenAll(mediaTask, requestTask);
+    }
+
+    private static string TypeName(string mediaType)
+    {
+        return mediaType switch
+        {
+            "Image" => "Picture",
+            "Model3D" => "3D model",
+            _ => mediaType
+        };
     }
 
     public void Dispose()

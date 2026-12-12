@@ -1,13 +1,15 @@
+@using Dashboard.Models
+
 <div class="media-preview">
 
-    @if (ContentType.StartsWith("image/"))
+    @if (File.IsImage)
     {
         <img src="@Url"
              alt="@FileName"
              class="img-fluid"
              @key="Url" />
     }
-    else if (ContentType.StartsWith("video/"))
+    else if (File.IsVideo)
     {
         <video src="@Url"
                class="w-100"
@@ -16,6 +18,13 @@
                @key="Url">
             Your browser cannot display this video.
         </video>
+    }
+    else if (File.IsModel)
+    {
+        <ModelPreview Url="@Url"
+                      FileName="@FileName"
+                      LoadOnStart="@LoadModelOnStart"
+                      @key="Url" />
     }
     else
     {
@@ -34,4 +43,9 @@
 
     [Parameter]
     public string FileName { get; set; } = "";
+
+    [Parameter]
+    public bool LoadModelOnStart { get; set; }
+
+    private PreviewFile File => new(Url, FileName, ContentType, Url);
 }

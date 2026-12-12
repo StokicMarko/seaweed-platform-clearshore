@@ -36,7 +36,7 @@ else if (pageLoader.ErrorMessage is string loadingError)
         <p>@loadingError</p>
     </StatusMessage>
 
-    <ActionButton OnClick="LoadAsync"
+    <ActionButton Icon="DashboardIcons.Refresh" OnClick="LoadAsync"
                   Disabled="@loading">
         Try again
     </ActionButton>

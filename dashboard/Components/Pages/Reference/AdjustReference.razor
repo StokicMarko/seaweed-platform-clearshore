@@ -27,7 +27,7 @@
         {
             <StatusMessage IsError="true" Title="The total could not be loaded.">
                 <p>@totalLoader.ErrorMessage</p>
-                <ActionButton OnClick="LoadTotalAsync" Disabled="@totalLoader.IsLoading">Try again</ActionButton>
+                <ActionButton Icon="DashboardIcons.Refresh" OnClick="LoadTotalAsync" Disabled="@totalLoader.IsLoading">Try again</ActionButton>
             </StatusMessage>
         }
         else if (totalLoader.Data is null)
@@ -91,7 +91,7 @@
                             Status: <StatusBadge Status="Pending" />
                             The total changes only after Main Admin approval.
                         </p>
-                        <ActionButton OnClick="AdjustAgain">Make another adjustment</ActionButton>
+                        <ActionButton Icon="DashboardIcons.Plus" OnClick="AdjustAgain">Make another adjustment</ActionButton>
                     </StatusMessage>
                 }
 

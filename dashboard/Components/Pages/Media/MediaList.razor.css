@@ -1,0 +1,13 @@
+.media-cell {
+    max-width: 0;
+    width: 100%;
+}
+
+.actions-cell {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.actions-cell ::deep .table-actions {
+    flex-wrap: nowrap;
+}

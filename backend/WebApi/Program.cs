@@ -19,6 +19,10 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
+builder.Services.AddCors(options => options.AddPolicy("Dashboard", policy => policy
+    .WithOrigins(builder.Configuration["DashboardUrl"]!)
+    .WithMethods("GET")));
+
 Uri dataServerAddress = new(builder.Configuration["DataServer:Address"]!);
 builder.Services.AddGrpcClient<MediaData.MediaDataClient>(options => options.Address = dataServerAddress);
 builder.Services.AddGrpcClient<TechnologyData.TechnologyDataClient>(options => options.Address = dataServerAddress);
@@ -82,6 +86,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("Dashboard");
 
 app.UseAuthorization();
 

@@ -1,5 +1,4 @@
 @page "/media/add"
-@namespace Dashboard.Components.Pages
 @using Dashboard.Components.Pages
 @using ApiContracts.ChangeRequests
 @using ApiContracts.Media
@@ -15,10 +14,13 @@
 
 <PageTitle>Add media</PageTitle>
 
-<PageHeading Pretitle="CONTENT OPERATIONS" Title="Add media" />
+<PageHeading Pretitle="CONTENT OPERATIONS"
+             Title="Add media"
+             BackUrl="media"
+             BackLabel="Back to Manage media" />
 
 <p>
-    Choose one file and at least one technology, then enter all three language versions.
+    Choose one picture, video or 3D model and at least one technology, then enter all three language versions.
     Submitting creates a change request; nothing is published until the Main Admin approves it.
 </p>
 
@@ -38,14 +40,13 @@
             <StatusMessage IsError="true"
                            Title="The form options could not be loaded."
                            Errors="@optionsErrors">
-                <ActionButton OnClick="LoadOptionsAsync"
+                <ActionButton Icon="DashboardIcons.Refresh" OnClick="LoadOptionsAsync"
                               Disabled="@(loading || uploading || savedRequest is not null)">
                     Try again
                 </ActionButton>
             </StatusMessage>
         }
 
-        @* Always render the form, including when API options fail. *@
         <form @onsubmit="SubmitAsync"
               @onsubmit:preventDefault
               novalidate>
@@ -83,20 +84,20 @@
                             Main Admin approval.
                         </p>
 
-                        <ActionButton OnClick="AddAnother">
+                        <ActionButton Icon="DashboardIcons.Plus" OnClick="AddAnother">
                             Add another
                         </ActionButton>
+
+                        <a href="media" class="ms-3">Back to Manage media</a>
                     </StatusMessage>
                 }
 
                 <ActionButton Type="submit"
                               Disabled="@(uploading || loading || savedRequest is not null)">
-                    @(uploading
-                        ? "Uploading..."
-                        : savedRequest is not null
-                            ? "Submitted for approval"
-                            : "Submit change request")
+                    @(uploading ? "Uploading..." : "Submit")
                 </ActionButton>
+
+                <a href="media" class="ms-3">Cancel</a>
             </div>
 
         </form>
@@ -121,7 +122,6 @@
     private bool loading;
     private bool uploading;
 
-
     protected override Task OnInitializedAsync()
     {
         return LoadOptionsAsync();
@@ -142,7 +142,6 @@
             technologies = new();
             rules = new();
 
-            // Load technology choices.
             try
             {
                 technologies =
@@ -176,7 +175,6 @@
                 return;
             }
 
-            // Load formats and upload limits from the API.
             try
             {
                 rules =
@@ -237,7 +235,6 @@
             return;
         }
 
-        // Validate before opening or uploading the file.
         fieldErrors = formData.Validate(
             selectedFile?.Name,
             selectedFile?.Size ?? 0,

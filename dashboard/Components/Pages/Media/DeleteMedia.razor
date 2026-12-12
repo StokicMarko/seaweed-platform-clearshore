@@ -35,7 +35,7 @@ else if (pageLoader.ErrorMessage is string loadingError)
         <p>@loadingError</p>
     </StatusMessage>
 
-    <ActionButton OnClick="LoadAsync"
+    <ActionButton Icon="DashboardIcons.Refresh" OnClick="LoadAsync"
                   Disabled="@loading">
         Try again
     </ActionButton>
@@ -67,8 +67,10 @@ else if (media is not null)
                 <dt class="col-sm-3">Title (FR)</dt>
                 <dd class="col-sm-9">@media.Title.Fr</dd>
 
-                <dt class="col-sm-3">Type</dt>
-                <dd class="col-sm-9">@media.MediaType</dd>
+                <dt class="col-sm-3">Published</dt>
+                <dd class="col-sm-9">
+                    @media.PublishedAt.ToString("yyyy-MM-dd HH:mm")
+                </dd>
 
                 <dt class="col-sm-3">Technologies</dt>
                 <dd class="col-sm-9">
@@ -80,6 +82,10 @@ else if (media is not null)
                 <dt class="col-sm-3">File</dt>
                 <dd class="col-sm-9">@media.FileName</dd>
             </dl>
+
+            <MediaFilePreview Url="@MediaReader.GetFileUrl(media)"
+                              ContentType="@media.ContentType"
+                              FileName="@media.FileName" />
 
             @if (errors.Count > 0)
             {
@@ -150,7 +156,6 @@ else if (media is not null)
         await pageLoader.LoadAsync(
             async cancellationToken =>
             {
-                // Check before displaying the deletion confirmation.
                 await OpenRequestReader.EnsureCanChangeAsync(
                     "api/media",
                     requestedId,
