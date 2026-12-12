@@ -57,12 +57,19 @@
             {
                 <InlineError Message="@entry.Error" />
             }
-            else if (!string.IsNullOrEmpty(entry.PreviewUrl))
+            else if (!Multiple && !string.IsNullOrEmpty(entry.PreviewUrl))
             {
                 <MediaFilePreview Url="@entry.PreviewUrl"
                                   ContentType="@entry.ContentType"
                                   FileName="@entry.File.Name" />
             }
+        </div>
+    }
+
+    @if (Multiple && PreviewFiles.Count > 0)
+    {
+        <div class="mt-3">
+            <FileCarousel Files="@PreviewFiles" />
         </div>
     }
 
@@ -116,6 +123,18 @@
     private IJSObjectReference? previewModule;
     private List<Entry> entries = new();
     private string? selectionError;
+
+    private List<PreviewFile> PreviewFiles =>
+        entries
+            .Where(entry =>
+                entry.Error is null &&
+                !string.IsNullOrEmpty(entry.PreviewUrl))
+            .Select(entry => new PreviewFile(
+                entry.PreviewUrl,
+                entry.File.Name,
+                entry.ContentType,
+                entry.PreviewUrl))
+            .ToList();
 
     private bool HasEntryError =>
         entries.Any(entry => !string.IsNullOrEmpty(entry.Error));

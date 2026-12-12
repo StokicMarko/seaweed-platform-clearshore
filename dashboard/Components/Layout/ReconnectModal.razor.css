@@ -25,6 +25,10 @@
     padding: 0;
 }
 
+#components-reconnect-modal:not([open]) {
+    display: none;
+}
+
 #components-reconnect-modal::backdrop {
     background-color: rgba(0, 0, 0, 0.4);
 }

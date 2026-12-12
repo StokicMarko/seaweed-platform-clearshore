@@ -1,0 +1,73 @@
+.file-carousel {
+    width: 100%;
+    border-radius: var(--tblr-border-radius);
+    background-color: var(--tblr-bg-surface-secondary);
+}
+
+.slide-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: min(28rem, 60vh);
+    padding: 1rem 4rem;
+}
+
+.slide-box {
+    position: relative;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.slide-file {
+    display: block;
+    max-width: 100%;
+    max-height: calc(min(28rem, 60vh) - 2rem);
+    object-fit: contain;
+}
+
+.slide-placeholder {
+    text-align: center;
+}
+
+.file-carousel ::deep .carousel-control-prev,
+.file-carousel ::deep .carousel-control-next {
+    width: 4rem;
+    opacity: 1;
+}
+
+.file-carousel ::deep .carousel-indicators {
+    margin-bottom: 0.25rem;
+}
+
+.file-carousel ::deep .carousel-indicators [data-bs-target],
+.file-carousel ::deep .carousel-indicators li {
+    background-color: var(--tblr-secondary);
+}
+
+.file-carousel ::deep .carousel-control-prev-icon,
+.file-carousel ::deep .carousel-control-next-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, 0.6);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 1.25rem;
+    box-shadow: var(--tblr-box-shadow);
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.file-carousel ::deep .carousel-control-prev-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M15 6l-6 6l6 6'/%3e%3c/svg%3e");
+}
+
+.file-carousel ::deep .carousel-control-next-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M9 6l6 6l-6 6'/%3e%3c/svg%3e");
+}
+
+.file-carousel ::deep .carousel-control-prev:hover .carousel-control-prev-icon,
+.file-carousel ::deep .carousel-control-next:hover .carousel-control-next-icon {
+    background-color: rgba(0, 0, 0, 0.85);
+}

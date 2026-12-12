@@ -10,84 +10,37 @@
     else
     {
         <p class="form-hint">
-            Untick a file to remove it when the request is approved.
+            Untick Keep on a file to remove it when the request is approved.
+            Kept: @Kept.Count of @Files.Count.
         </p>
-    }
 
-    @if (slides.Count > 0)
-    {
-        <div class="current-images mb-2">
-            <Carousel AutoSlide="false"
-                      Controls="@(slides.Count > 1)"
-                      Indicators="@(slides.Count > 1 ? CarouselIndicator.Dots : CarouselIndicator.None)"
-                      OnItemActive="OnSlideActive">
-                @foreach (KeepableFile slide in slides)
-                {
-                    <CarouselItem @key="slide.StoredFileName"
-                                  Data="@slide">
-                        <div class="image-stage">
-                            <div class="image-box">
-                                <img class="current-image"
-                                     src="@slide.Url"
-                                     alt="@slide.FileName" />
+        <FileCarousel Files="@Files">
+            <SlideContent>
+                <label class="form-check keep-toggle">
+                    <input type="checkbox"
+                           class="form-check-input"
+                           checked="@Kept.Contains(context.Key)"
+                           @onchange="args => ToggleAsync(context.Key, args.Value is true)" />
 
-                                <label class="form-check keep-toggle">
-                                    <input type="checkbox"
-                                           class="form-check-input"
-                                           checked="@Kept.Contains(slide.StoredFileName)"
-                                           @onchange="args => ToggleAsync(slide.StoredFileName, args.Value is true)" />
+                    <span class="form-check-label">
+                        Keep
+                        <span class="visually-hidden">@context.FileName</span>
+                    </span>
+                </label>
+            </SlideContent>
 
-                                    <span class="form-check-label">
-                                        Keep
-                                        <span class="visually-hidden">@slide.FileName</span>
-                                    </span>
-                                </label>
-                            </div>
-                        </div>
-                    </CarouselItem>
-                }
-            </Carousel>
-        </div>
-
-        @if (activeSlide is not null)
-        {
-            <p class="text-secondary" aria-live="polite">
-                Image @(slides.IndexOf(activeSlide) + 1) of @slides.Count:
-                @activeSlide.FileName.
+            <Caption>
                 <strong>
-                    @(Kept.Contains(activeSlide.StoredFileName)
-                        ? "Kept."
-                        : "Will be removed.")
+                    @(Kept.Contains(context.Key) ? "Kept." : "Will be removed.")
                 </strong>
-            </p>
-        }
-    }
-
-    @foreach (KeepableFile file in otherFiles)
-    {
-        <div class="mb-2" @key="file.StoredFileName">
-            <label class="form-check form-check-inline mb-0">
-                <input type="checkbox"
-                       class="form-check-input"
-                       checked="@Kept.Contains(file.StoredFileName)"
-                       @onchange="args => ToggleAsync(file.StoredFileName, args.Value is true)" />
-
-                <span class="form-check-label">Keep @file.FileName</span>
-            </label>
-
-            <a href="@file.Url"
-               target="_blank"
-               rel="noopener noreferrer">
-                Open
-                <span class="visually-hidden">@file.FileName</span>
-            </a>
-        </div>
+            </Caption>
+        </FileCarousel>
     }
 </fieldset>
 
 @code {
     [Parameter, EditorRequired]
-    public IReadOnlyList<KeepableFile> Files { get; set; } = [];
+    public IReadOnlyList<PreviewFile> Files { get; set; } = [];
 
     [Parameter, EditorRequired]
     public IReadOnlySet<string> Kept { get; set; } = new HashSet<string>();
@@ -98,32 +51,17 @@
     [Parameter]
     public EventCallback<IReadOnlySet<string>> KeptChanged { get; set; }
 
-    private List<KeepableFile> slides = [];
-    private List<KeepableFile> otherFiles = [];
-    private KeepableFile? activeSlide;
-
-    protected override void OnParametersSet()
-    {
-        slides = Files.Where(file => file.IsImage).ToList();
-        otherFiles = Files.Where(file => !file.IsImage).ToList();
-    }
-
-    private void OnSlideActive(CarouselItem item)
-    {
-        activeSlide = item.Data as KeepableFile;
-    }
-
-    private Task ToggleAsync(string storedFileName, bool keep)
+    private Task ToggleAsync(string key, bool keep)
     {
         HashSet<string> kept = new(Kept);
 
         if (keep)
         {
-            kept.Add(storedFileName);
+            kept.Add(key);
         }
         else
         {
-            kept.Remove(storedFileName);
+            kept.Remove(key);
         }
 
         return KeptChanged.InvokeAsync(kept);

@@ -2,6 +2,7 @@
 @using ApiContracts.ChangeRequests
 @using ApiContracts.News
 @using Dashboard.Components.Shared
+@using Dashboard.Models
 @using Dashboard.Services.ChangeRequests
 @using Dashboard.Services.Loading
 @using Dashboard.Services.News
@@ -67,29 +68,17 @@ else if (news is not null)
                 <dt class="col-sm-3">Title (FR)</dt>
                 <dd class="col-sm-9">@news.Title.Fr</dd>
 
-                <dt class="col-sm-3">Files</dt>
-                <dd class="col-sm-9">
-                    @if (news.Files.Count == 0)
-                    {
-                        <span class="text-secondary">No files</span>
-                    }
-
-                    @foreach (NewsFileDto file in news.Files)
-                    {
-                        <a class="d-block"
-                           href="@NewsReader.GetFileUrl(file)"
-                           target="_blank"
-                           rel="noopener noreferrer">
-                            @file.FileName
-                        </a>
-                    }
-                </dd>
-
                 <dt class="col-sm-3">Published</dt>
                 <dd class="col-sm-9">
                     @news.PublishedAt.ToString("yyyy-MM-dd HH:mm")
                 </dd>
+                <dt class="col-sm-3">Files</dt>
+                <dd class="col-sm-9">
+                    @(news.Files.Count == 0 ? "No files" : news.Files.Count.ToString())
+                </dd>
             </dl>
+
+            <FileCarousel Files="@NewsFiles" />
 
             @if (errors.Count > 0)
             {
@@ -140,6 +129,15 @@ else if (news is not null)
     private NewsDto? news => pageLoader.Data;
 
     private bool loading => pageLoader.IsLoading;
+
+    private List<PreviewFile> NewsFiles =>
+        news?.Files
+            .Select(file => new PreviewFile(
+                file.StoredFileName,
+                file.FileName,
+                file.ContentType,
+                NewsReader.GetFileUrl(file)))
+            .ToList() ?? [];
 
     private ChangeRequestDto? savedRequest;
     private List<string> errors = new();

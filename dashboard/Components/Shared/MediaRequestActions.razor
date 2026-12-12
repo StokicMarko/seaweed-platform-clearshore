@@ -23,22 +23,22 @@ else
     @if (openStatuses.Count > 0)
     {
         <div>
-            @foreach (string status in openStatuses)
-            {
-                <StatusBadge Status="@status" />
-            }
-
-            <p class="blocking-message">
-                An open change request blocks @(ShowDelete ? "Edit and Delete" : EditText).
-            </p>
-
             <TableActions>
+                @foreach (string status in openStatuses)
+                {
+                    <StatusBadge Status="@status" />
+                }
+
                 <EditButton Text="@EditText" Label="@Title" Disabled="true" />
                 @if (ShowDelete)
                 {
                     <DeleteButton Label="@Title" Disabled="true" />
                 }
             </TableActions>
+
+            <p class="blocking-message">
+                An open request blocks @(ShowDelete ? "Edit and Delete" : EditText).
+            </p>
         </div>
     }
     else

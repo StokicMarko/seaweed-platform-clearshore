@@ -1,0 +1,40 @@
+.manage-nav-item {
+    position: relative;
+}
+
+.manage-nav-item ::deep .nav-link {
+    padding-right: 3rem;
+}
+
+.manage-nav-item ::deep .nav-add {
+    position: absolute;
+    top: 50%;
+    right: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    background-color: var(--tblr-bg-surface);
+    color: var(--tblr-secondary);
+    opacity: 0.5;
+    transform: translateY(-50%);
+    transition: opacity 0.15s, color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.manage-nav-item:hover ::deep .nav-add,
+.manage-nav-item ::deep .nav-add:focus-visible {
+    opacity: 1;
+    border-color: var(--tblr-border-color-dark);
+    color: var(--tblr-body-color);
+}
+
+.manage-nav-item ::deep .nav-add:hover,
+.manage-nav-item ::deep .nav-add.active {
+    opacity: 1;
+    border-color: var(--tblr-border-color-dark);
+    background-color: var(--tblr-bg-surface-secondary);
+    color: var(--tblr-body-color);
+}

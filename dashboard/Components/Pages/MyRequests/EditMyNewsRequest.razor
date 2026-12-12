@@ -152,7 +152,7 @@ else if (data is not null)
 
     private sealed record EditRequestData(
         NewsPayloadDto? Payload,
-        List<KeepableFile> CurrentFiles,
+        List<PreviewFile> CurrentFiles,
         List<MediaUploadRuleDto> Rules);
 
     protected override Task OnParametersSetAsync()
@@ -198,8 +198,8 @@ else if (data is not null)
                         "The allowed file types are unavailable.");
                 }
 
-                List<KeepableFile> currentFiles = payload.Files
-                    .Select(file => new KeepableFile(
+                List<PreviewFile> currentFiles = payload.Files
+                    .Select(file => new PreviewFile(
                         file.StoredFileName,
                         file.OriginalFileName,
                         file.ContentType,
@@ -223,7 +223,7 @@ else if (data is not null)
             };
 
             keptFiles = data.CurrentFiles
-                .Select(file => file.StoredFileName)
+                .Select(file => file.Key)
                 .ToHashSet();
         }
     }

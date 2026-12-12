@@ -1,0 +1,86 @@
+@using Dashboard.Models
+
+@if (Files.Count > 0)
+{
+    <div class="file-carousel">
+        <Carousel @key="CarouselKey"
+                  AutoSlide="false"
+                  Controls="@(Files.Count > 1)"
+                  Indicators="@(Files.Count > 1 ? CarouselIndicator.Dots : CarouselIndicator.None)"
+                  OnItemActive="OnSlideActive">
+            @foreach (PreviewFile file in Files)
+            {
+                <CarouselItem @key="file.Key" Data="@file">
+                    <div class="slide-stage">
+                        <div class="slide-box">
+                            @if (file.IsImage)
+                            {
+                                <img class="slide-file"
+                                     src="@file.Url"
+                                     alt="@file.FileName" />
+                            }
+                            else if (file.IsVideo)
+                            {
+                                <video class="slide-file"
+                                       src="@file.Url"
+                                       controls
+                                       preload="metadata">
+                                    Your browser cannot display this video.
+                                </video>
+                            }
+                            else
+                            {
+                                <div class="slide-placeholder">
+                                    <p>No visual preview available.</p>
+                                    <a href="@file.Url"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        Open @file.FileName
+                                    </a>
+                                </div>
+                            }
+
+                            @SlideContent?.Invoke(file)
+                        </div>
+                    </div>
+                </CarouselItem>
+            }
+        </Carousel>
+    </div>
+
+    <p class="text-secondary mt-2" aria-live="polite">
+        @(ActiveFile.IsVideo ? "Video" : ActiveFile.IsImage ? "Picture" : "File")
+        @(ActiveIndex + 1) of @Files.Count:
+        @ActiveFile.FileName.
+        @Caption?.Invoke(ActiveFile)
+    </p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PreviewFile> Files { get; set; } = [];
+
+    [Parameter]
+    public RenderFragment<PreviewFile>? SlideContent { get; set; }
+
+    [Parameter]
+    public RenderFragment<PreviewFile>? Caption { get; set; }
+
+    private PreviewFile? activeFile;
+
+    private string CarouselKey =>
+        string.Join("|", Files.Select(file => file.Key));
+
+    private PreviewFile ActiveFile =>
+        activeFile is not null && Files.Contains(activeFile)
+            ? activeFile
+            : Files[0];
+
+    private int ActiveIndex =>
+        Files.ToList().IndexOf(ActiveFile);
+
+    private void OnSlideActive(CarouselItem item)
+    {
+        activeFile = item.Data as PreviewFile;
+    }
+}

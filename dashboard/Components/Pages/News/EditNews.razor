@@ -153,7 +153,7 @@ else if (data is not null)
         pageLoader.ErrorMessage is not null;
 
     private sealed record EditPageData(
-        List<KeepableFile> CurrentFiles,
+        List<PreviewFile> CurrentFiles,
         List<MediaUploadRuleDto> Rules,
         NewsFormData Form);
 
@@ -199,8 +199,8 @@ else if (data is not null)
                         "The allowed file types are unavailable.");
                 }
 
-                List<KeepableFile> currentFiles = news.Files
-                    .Select(file => new KeepableFile(
+                List<PreviewFile> currentFiles = news.Files
+                    .Select(file => new PreviewFile(
                         file.StoredFileName,
                         file.FileName,
                         file.ContentType,
@@ -226,7 +226,7 @@ else if (data is not null)
         {
             formData = data.Form;
             keptFiles = data.CurrentFiles
-                .Select(file => file.StoredFileName)
+                .Select(file => file.Key)
                 .ToHashSet();
         }
     }
