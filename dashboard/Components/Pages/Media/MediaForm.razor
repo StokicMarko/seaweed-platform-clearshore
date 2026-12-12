@@ -4,7 +4,6 @@
 @using Dashboard.Models
 @using Microsoft.AspNetCore.Components.Forms
 
-@* Disable all fields while uploading. *@
 <fieldset disabled="@Busy">
 
     <div class="mb-4">
@@ -15,7 +14,6 @@
                     Error="@ErrorFor("file")"
                     FilesChanged="OnFilesChanged" />
 
-        @* Technology choices sit below the preview. *@
         <fieldset class="mb-3">
             <legend class="form-label">
                 Technologies (select one or more)
@@ -50,7 +48,6 @@
 
     </div>
 
-    @* Each language occupies one full-width row. *@
     <div>
 
         <LanguageSection Errors="FieldErrors" Legend="English" Code="en"

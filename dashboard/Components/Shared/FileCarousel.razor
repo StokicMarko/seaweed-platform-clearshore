@@ -12,7 +12,7 @@
             {
                 <CarouselItem @key="file.Key" Data="@file">
                     <div class="slide-stage">
-                        <div class="slide-box">
+                        <div class="slide-box @(file.IsModel ? "slide-box-model" : "")">
                             @if (file.IsImage)
                             {
                                 <img class="slide-file"
@@ -27,6 +27,11 @@
                                        preload="metadata">
                                     Your browser cannot display this video.
                                 </video>
+                            }
+                            else if (file.IsModel)
+                            {
+                                <ModelPreview Url="@file.Url"
+                                              FileName="@file.FileName" />
                             }
                             else
                             {
@@ -49,7 +54,7 @@
     </div>
 
     <p class="text-secondary mt-2" aria-live="polite">
-        @(ActiveFile.IsVideo ? "Video" : ActiveFile.IsImage ? "Picture" : "File")
+        @ActiveFile.KindName
         @(ActiveIndex + 1) of @Files.Count:
         @ActiveFile.FileName.
         @Caption?.Invoke(ActiveFile)

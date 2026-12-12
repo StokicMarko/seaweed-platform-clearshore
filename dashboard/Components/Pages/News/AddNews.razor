@@ -34,7 +34,7 @@
             <StatusMessage IsError="true"
                            Title="The form options could not be loaded."
                            Errors="@optionsErrors">
-                <ActionButton OnClick="LoadRulesAsync"
+                <ActionButton Icon="DashboardIcons.Refresh" OnClick="LoadRulesAsync"
                               Disabled="@(loading || uploading || savedRequest is not null)">
                     Try again
                 </ActionButton>
@@ -78,7 +78,7 @@
                             Main Admin approval.
                         </p>
 
-                        <ActionButton OnClick="AddAnother">
+                        <ActionButton Icon="DashboardIcons.Plus" OnClick="AddAnother">
                             Add another
                         </ActionButton>
 

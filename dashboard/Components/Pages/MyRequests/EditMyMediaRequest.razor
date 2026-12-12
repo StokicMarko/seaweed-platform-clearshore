@@ -29,7 +29,7 @@ else if (pageLoader.ErrorMessage is not null)
         <p class="mb-0">@pageLoader.ErrorMessage</p>
     </StatusMessage>
 
-    <ActionButton OnClick="LoadAsync">Try again</ActionButton>
+    <ActionButton Icon="DashboardIcons.Refresh" OnClick="LoadAsync">Try again</ActionButton>
 }
 else if (data is not null && data.Payload is null)
 {

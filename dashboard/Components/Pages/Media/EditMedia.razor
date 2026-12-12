@@ -26,9 +26,9 @@
 
 @if (loading)
 {
-    <p role="status" class="text-secondary">
-        Checking availability and loading media...
-    </p>
+    <Alert BackgroundColor="TablerColor.Info" role="status">
+        Checking availability and loading the media...
+    </Alert>
 }
 else if (pageLoader.IsBlocked)
 {
@@ -42,7 +42,7 @@ else if (pageLoader.ErrorMessage is string loadingError)
         <p>@loadingError</p>
     </StatusMessage>
 
-    <ActionButton OnClick="LoadAsync"
+    <ActionButton Icon="DashboardIcons.Refresh" OnClick="LoadAsync"
                   Disabled="@loading">
         Try again
     </ActionButton>
@@ -56,8 +56,9 @@ else if (media is not null)
 
         <CardBody>
             <p>
-                Edit the existing language versions and technologies.
-                A replacement file is optional.
+                Change the titles, the descriptions or the technologies.
+                The published media stays unchanged until the Main Admin
+                approves this request.
             </p>
 
             <section class="mb-4"
@@ -71,15 +72,12 @@ else if (media is not null)
                     ContentType="@media.ContentType"
                     FileName="@media.FileName" />
 
-                <p>@media.FileName</p>
-
-                <p class="text-secondary">
-                    Keep this file by leaving the replacement
-                    file selection empty.
+                <p class="text-secondary mt-2 mb-0">
+                    @media.FileName. Choose a replacement file below
+                    only if you want to change it.
                 </p>
             </section>
 
-            @* Use our validator instead of native required-field popups. *@
             <form @onsubmit="SubmitAsync"
                   @onsubmit:preventDefault
                   @oninput="OnFormChanged"
@@ -102,6 +100,14 @@ else if (media is not null)
                 }
 
                 <div class="mt-4">
+                    @if (submitting)
+                    {
+                        <p role="status" aria-live="polite">
+                            Uploading and submitting your change request.
+                            Please wait...
+                        </p>
+                    }
+
                     @if (errors.Count > 0)
                     {
                         <StatusMessage IsError="true"
@@ -126,9 +132,7 @@ else if (media is not null)
 
                     <ActionButton Type="submit"
                                   Disabled="@FormUnavailable">
-                        @(submitting
-                            ? "Submitting..."
-                            : "Submit changes for approval")
+                        @(submitting ? "Submitting..." : "Submit")
                     </ActionButton>
 
                     <a href="media" class="ms-3">
@@ -199,7 +203,6 @@ else if (media is not null)
         bool loaded = await pageLoader.LoadAsync(
             async cancellationToken =>
             {
-                // Check availability before loading or showing the form.
                 await OpenRequestReader.EnsureCanChangeAsync(
                     "api/media",
                     requestedId,
@@ -276,7 +279,6 @@ else if (media is not null)
             return;
         }
 
-        // No replacement file means keep the current file.
         fieldErrors = formData.Validate(
             selectedFile?.Name,
             selectedFile?.Size ?? 0,
@@ -348,7 +350,6 @@ else if (media is not null)
     {
         selectedFile = file;
 
-        // Clear the previous file error when another file is selected.
         ClearValidation();
         fieldErrors.Remove("file");
     }

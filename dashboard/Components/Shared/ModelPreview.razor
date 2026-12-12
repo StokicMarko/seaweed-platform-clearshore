@@ -1,0 +1,152 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="model-frame" @ref="frame">
+    @if (!showModel)
+    {
+        <div class="model-placeholder">
+            <div class="model-placeholder-art" aria-hidden="true">
+                <Icon IconType="DashboardIcons.Box" CssClass="m-0" />
+            </div>
+
+            <div class="model-placeholder-content">
+                <ActionButton Icon="DashboardIcons.Box" OnClick="ShowModel">
+                    Load 3D preview
+                </ActionButton>
+
+                <span class="model-placeholder-name">@FileName</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <model-viewer class="model-preview"
+                      src="@Url"
+                      alt="@($"3D model {FileName}")"
+                      camera-controls
+                      auto-rotate="@autoRotate"
+                      touch-action="pan-y"
+                      shadow-intensity="1">
+        </model-viewer>
+
+        <div class="model-toolbar" role="toolbar" aria-label="@($"3D view controls for {FileName}")">
+            <button type="button" class="model-button" title="Zoom out" aria-label="Zoom out" @onclick="() => ZoomAsync(-3)">
+                <Icon IconType="DashboardIcons.ZoomOut" CssClass="m-0" />
+            </button>
+
+            <button type="button" class="model-button" title="Zoom in" aria-label="Zoom in" @onclick="() => ZoomAsync(3)">
+                <Icon IconType="DashboardIcons.ZoomIn" CssClass="m-0" />
+            </button>
+
+            <button type="button" class="model-button" title="Reset view" aria-label="Reset view" @onclick="ResetViewAsync">
+                <Icon IconType="DashboardIcons.Refresh" CssClass="m-0" />
+            </button>
+
+            <button type="button"
+                    class="model-button"
+                    title="@(autoRotate ? "Stop rotating" : "Start rotating")"
+                    aria-label="@(autoRotate ? "Stop rotating" : "Start rotating")"
+                    aria-pressed="@(autoRotate ? "true" : "false")"
+                    @onclick="() => autoRotate = !autoRotate">
+                <Icon IconType="@(autoRotate ? DashboardIcons.Pause : DashboardIcons.Play)" CssClass="m-0" />
+            </button>
+
+            <span class="model-hint">Drag to turn, scroll to zoom</span>
+
+            <button type="button" class="model-button ms-auto" title="Full screen" aria-label="Full screen" @onclick="ToggleFullScreenAsync">
+                <span class="show-normal"><Icon IconType="DashboardIcons.Maximize" CssClass="m-0" /></span>
+                <span class="show-full"><Icon IconType="DashboardIcons.Minimize" CssClass="m-0" /></span>
+            </button>
+        </div>
+
+        <p class="model-error model-file-error" role="alert">
+            The 3D model could not be loaded. Try again later.
+        </p>
+
+        @if (loadError is not null)
+        {
+            <p class="model-error" role="alert">@loadError</p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Url { get; set; } = "";
+
+    [Parameter]
+    public string FileName { get; set; } = "";
+
+    [Parameter]
+    public bool LoadOnStart { get; set; }
+
+    private ElementReference frame;
+    private IJSObjectReference? module;
+    private bool autoRotate = true;
+    private bool loadRequested;
+    private string? loadError;
+
+    private bool showModel => LoadOnStart || loadRequested;
+
+    private void ShowModel()
+    {
+        loadRequested = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!showModel || module is not null || loadError is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./Js/modelPreview.js");
+            await module.InvokeVoidAsync("rememberStartView", frame);
+        }
+        catch (JSException)
+        {
+            loadError = "The 3D viewer could not be loaded. Check your internet connection and try again later.";
+            StateHasChanged();
+        }
+    }
+
+    private Task ZoomAsync(int steps) => CallAsync("zoom", frame, steps);
+
+    private Task ResetViewAsync() => CallAsync("resetView", frame);
+
+    private Task ToggleFullScreenAsync() => CallAsync("toggleFullScreen", frame);
+
+    private async Task CallAsync(string name, params object[] args)
+    {
+        if (module is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await module.InvokeVoidAsync(name, args);
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}
