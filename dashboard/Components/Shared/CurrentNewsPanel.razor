@@ -1,5 +1,5 @@
 @using ApiContracts.News
-@using Dashboard.Components.Pages
+@using Dashboard.Models
 @using Dashboard.Services.News
 @inject INewsReader NewsReader
 
@@ -41,23 +41,7 @@
                         <p class="mb-0">No files.</p>
                     }
 
-                    @foreach (NewsFileDto file in News.Files)
-                    {
-                        <div class="mb-3">
-                            <dl class="row">
-                                <dt class="col-sm-4">File name</dt>
-                                <dd class="col-sm-8">@file.FileName</dd>
-
-                                <dt class="col-sm-4">Content type</dt>
-                                <dd class="col-sm-8">@file.ContentType</dd>
-                            </dl>
-
-                            <MediaFilePreview
-                                Url="@NewsReader.GetFileUrl(file)"
-                                ContentType="@file.ContentType"
-                                FileName="@file.FileName" />
-                        </div>
-                    }
+                    <FileCarousel Files="@PublishedFiles" />
                 </FilesContent>
             </RequestPreviewAccordion>
         }
@@ -76,6 +60,15 @@
 
     private string FilesTitle =>
         $"Files ({News?.Files.Count ?? 0})";
+
+    private List<PreviewFile> PublishedFiles =>
+        News?.Files
+            .Select(file => new PreviewFile(
+                file.StoredFileName,
+                file.FileName,
+                file.ContentType,
+                NewsReader.GetFileUrl(file)))
+            .ToList() ?? [];
 
     private static RenderFragment LanguageText(
         string title,

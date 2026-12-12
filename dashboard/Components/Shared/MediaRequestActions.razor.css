@@ -1,4 +1,6 @@
 .blocking-message {
-    margin: 8px 0;
-    font-size: 0.875rem;
+    margin: 4px 0 0;
+    font-size: 0.75rem;
+    text-align: right;
+    color: var(--tblr-secondary);
 }

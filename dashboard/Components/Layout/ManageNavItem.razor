@@ -1,0 +1,27 @@
+<li class="nav-item manage-nav-item">
+    <NavLink class="nav-link" href="@Href" Match="NavLinkMatch.All">
+        <span class="nav-link-title">@Text</span>
+    </NavLink>
+
+    <NavLink class="nav-add"
+             href="@AddHref"
+             Match="NavLinkMatch.All"
+             title="@AddLabel"
+             aria-label="@AddLabel">
+        <Icon IconType="DashboardIcons.Plus" CssClass="m-0" />
+    </NavLink>
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string AddHref { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string AddLabel { get; set; } = "";
+}

@@ -13,6 +13,14 @@
 
 <PageHeading Pretitle="CONTENT OPERATIONS" Title="Manage news">
     <Actions>
+        <Button Type="ButtonType.Link"
+                LinkTo="news/add"
+                class="me-2">
+            <Icon IconType="DashboardIcons.Plus"
+                  CssClass="text-secondary" />
+            Add news
+        </Button>
+
         <Button OnClick="LoadAsync"
                 Disabled="@loading"
                 title="Refresh"
@@ -78,10 +86,7 @@ else
                 <table class="table table-vcenter card-table">
                     <thead>
                         <tr>
-                            <th scope="col">Id</th>
-                            <th scope="col">Title (EN)</th>
-                            <th scope="col">Title (ES)</th>
-                            <th scope="col">Title (FR)</th>
+                            <th scope="col">News</th>
                             <th scope="col">Files</th>
                             <th scope="col">Published</th>
                             <th scope="col">
@@ -94,33 +99,27 @@ else
                         @foreach (NewsDto item in news)
                         {
                             <tr @key="item.Id">
-                                <td>@item.Id</td>
-                                <td>@item.Title.En</td>
-                                <td>@item.Title.Es</td>
-                                <td>@item.Title.Fr</td>
-
-                                <td>
-                                    @if (item.Files.Count == 0)
-                                    {
-                                        <span class="text-secondary">No files</span>
-                                    }
-
-                                    @foreach (NewsFileDto file in item.Files)
-                                    {
-                                        <a class="d-block"
-                                           href="@NewsReader.GetFileUrl(file)"
-                                           target="_blank"
-                                           rel="noopener noreferrer">
-                                            @file.FileName
-                                        </a>
-                                    }
+                                <td class="news-cell">
+                                    <div class="text-truncate">
+                                        <strong>@item.Title.En</strong>
+                                        <span class="text-secondary small ms-1">#@item.Id</span>
+                                    </div>
+                                    <div class="text-truncate text-secondary small">
+                                        <span lang="es">@item.Title.Es</span>
+                                        ·
+                                        <span lang="fr">@item.Title.Fr</span>
+                                    </div>
                                 </td>
 
-                                <td class="text-nowrap">
-                                    @item.PublishedAt.ToString("yyyy-MM-dd HH:mm")
+                                <td class="text-nowrap text-secondary">
+                                    @FilesSummary(item.Files)
                                 </td>
 
-                                <td class="text-end">
+                                <td class="text-nowrap text-secondary">
+                                    @item.PublishedAt.ToString("yyyy-MM-dd")
+                                </td>
+
+                                <td class="actions-cell">
                                     <MediaRequestActions
                                         MediaId="@item.Id"
                                         Title="@item.Title.En"
@@ -166,6 +165,29 @@ else
             "The request status could not be checked. Please try again.");
 
         await Task.WhenAll(newsTask, requestTask);
+    }
+
+    private static string FilesSummary(IReadOnlyCollection<NewsFileDto> files)
+    {
+        int pictures = files.Count(file =>
+            file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase));
+
+        int videos = files.Count(file =>
+            file.ContentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase));
+
+        List<string> parts = new();
+
+        if (pictures > 0)
+        {
+            parts.Add(pictures == 1 ? "1 picture" : $"{pictures} pictures");
+        }
+
+        if (videos > 0)
+        {
+            parts.Add(videos == 1 ? "1 video" : $"{videos} videos");
+        }
+
+        return parts.Count == 0 ? "No files" : string.Join(", ", parts);
     }
 
     public void Dispose()

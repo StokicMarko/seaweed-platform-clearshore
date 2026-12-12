@@ -1,6 +1,7 @@
 @using System.Text.Json
 @using ApiContracts.ChangeRequests
 @using ApiContracts.News
+@using Dashboard.Models
 @using Dashboard.Services.Loading
 @using Dashboard.Services.News
 @inject INewsReader NewsReader
@@ -64,31 +65,7 @@
                             <p class="mb-0">No files.</p>
                         }
 
-                        @foreach (NewsPayloadFileDto file in payload.Files)
-                        {
-                            <div class="news-file">
-                                <dl class="row">
-                                    <dt class="col-sm-4">
-                                        Original file name
-                                    </dt>
-                                    <dd class="col-sm-8">
-                                        @file.OriginalFileName
-                                    </dd>
-
-                                    <dt class="col-sm-4">
-                                        Content type
-                                    </dt>
-                                    <dd class="col-sm-8">
-                                        @file.ContentType
-                                    </dd>
-                                </dl>
-
-                                <MediaFilePreview
-                                    Url="@FileUrl(Request.Id, file.StoredFileName)"
-                                    ContentType="@file.ContentType"
-                                    FileName="@file.OriginalFileName" />
-                            </div>
-                        }
+                        <FileCarousel Files="@ProposedFiles" />
                     </FilesContent>
                 </RequestPreviewAccordion>
             </Card>
@@ -132,6 +109,15 @@
 
     private string FilesTitle =>
         $"Files ({payload?.Files.Count ?? 0})";
+
+    private List<PreviewFile> ProposedFiles =>
+        payload?.Files
+            .Select(file => new PreviewFile(
+                file.StoredFileName,
+                file.OriginalFileName,
+                file.ContentType,
+                FileUrl(Request.Id, file.StoredFileName)))
+            .ToList() ?? [];
 
     protected override void OnParametersSet()
     {

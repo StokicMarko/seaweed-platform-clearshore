@@ -23,11 +23,13 @@
                 <NavbarMenuItem Href="my-requests" Text="My requests" />
 
                 <li class="nav-item mt-3 text-secondary small">ADD</li>
-                <NavbarMenuItem Href="news/add" Text="Add news" />
                 <NavbarMenuItem Href="media/add" Text="Add media" />
 
                 <li class="nav-item mt-3 text-secondary small">MANAGE</li>
-                <NavbarMenuItem Href="news" Text="Manage news" />
+                <ManageNavItem Href="news"
+                               Text="Manage news"
+                               AddHref="news/add"
+                               AddLabel="Add news" />
                 <NavbarMenuItem Href="media" Text="Manage media" />
 
                 <li class="nav-item mt-3 text-secondary small">COUNTRY &amp; TOTALS</li>

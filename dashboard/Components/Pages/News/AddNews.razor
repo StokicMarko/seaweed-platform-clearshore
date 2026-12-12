@@ -8,7 +8,10 @@
 
 <PageTitle>Add news</PageTitle>
 
-<PageHeading Pretitle="CONTENT OPERATIONS" Title="Add news" />
+<PageHeading Pretitle="CONTENT OPERATIONS"
+             Title="Add news"
+             BackUrl="news"
+             BackLabel="Back to Manage news" />
 
 <p>
     Enter the title and the news text in all three languages, and add files if you want.
@@ -78,6 +81,8 @@
                         <ActionButton OnClick="AddAnother">
                             Add another
                         </ActionButton>
+
+                        <a href="news" class="ms-3">Back to Manage news</a>
                     </StatusMessage>
                 }
 
