@@ -7,11 +7,28 @@ using Dashboard.Services.MyRequests;
 using Dashboard.Services.News;
 using TabBlazor;
 using Dashboard.Services.Reference;
+using Dashboard.Services.Users;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.Services.AddSingleton<CircuitServicesAccessor>();
+builder.Services.AddScoped<CircuitHandler, ServicesAccessorCircuitHandler>();
+builder.Services.AddTransient<ActingUserHandler>();
+builder.Services.ConfigureHttpClientDefaults(
+    client => client.AddHttpMessageHandler<ActingUserHandler>());
+
+builder.Services.AddHttpClient<IUserReader, HttpUserReader>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            builder.Configuration["BackendUrl"]!);
+    });
+
+builder.Services.AddScoped<ActingUser>();
 
 // Dashboard helper for media requests.
 builder.Services.AddHttpClient<HttpMediaService>(
@@ -134,7 +151,7 @@ builder.Services.AddTransient<IReferenceReader>(services =>
 builder.Services.AddTransient<IReferenceWriter>(services =>
     services.GetRequiredService<HttpReferenceService>());
 
-builder.Services.AddTabBlazor();
+builder.Services.AddTabBlazor(options => options.EnablePopper = true);
 
 var app = builder.Build();
 

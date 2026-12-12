@@ -1,14 +1,8 @@
 SET search_path TO sep3;
--- Development-only staff user matching CurrentUser.Id = 1.
--- Deliberately unusable password hash; never a real password.
 INSERT INTO app_user (id, username, password_hash, full_name, role)
-VALUES (
-           1,
-           'seed-staff',
-           'NOT_A_REAL_PASSWORD_HASH',
-           'Development Staff',
-           'STAFF'
-       );
+VALUES (1, 'main.admin', '$2b$12$NppeF0ftt/jCse6AxpLMou8MP63iKUv433WEGoDc21C3dy7ktBWw.', 'Main Admin', 'MAIN_ADMIN'),
+       (2, 'staff.one', '$2b$12$Vqm./4AoAnBnuZ.2NkAeA.Fn1EGgfO0ULu8mAmxtHQ47MhbDlqV6y', 'Staff One', 'STAFF'),
+       (3, 'staff.two', '$2b$12$O9QxZUt6anQ7BYSBpBNJQeY/Y06qIqrGjSvvYioWD.IKegLq9B4Mm', 'Staff Two', 'STAFF');
 
 -- Ensure the next automatically generated user ID follows the seeded IDs.
 SELECT setval(

@@ -1,4 +1,7 @@
 ﻿@inherits LayoutComponentBase
+@using Dashboard.Services.Users
+@implements IDisposable
+@inject ActingUser ActingUser
 
 <div class="page">
 
@@ -13,7 +16,10 @@
                 <NavbarMenuItem Href="" Text="Overview" />
 
                 <li class="nav-item mt-3 text-secondary small">REVIEW</li>
-                <NavbarMenuItem Href="change-requests" Text="Review requests" />
+                @if (ActingUser.IsMainAdmin)
+                {
+                    <NavbarMenuItem Href="change-requests" Text="Review requests" />
+                }
                 <NavbarMenuItem Href="my-requests" Text="My requests" />
 
                 <li class="nav-item mt-3 text-secondary small">ADD</li>
@@ -33,7 +39,9 @@
         </ChildContent>
 
         <Footer>
-            <p class="text-secondary small m-3">A clear path from draft to approval.</p>
+            <UserSwitch Users="ActingUser.Users"
+                        Current="ActingUser.Current"
+                        OnSwitch="ActingUser.SwitchTo" />
         </Footer>
     </Navbar>
 
@@ -41,7 +49,9 @@
     <div class="page-wrapper">
         <div class="page-body">
             <div class="container-xl">
-                @Body
+                <div @key="ActingUser.Current?.Id">
+                    @Body
+                </div>
             </div>
         </div>
     </div>
@@ -53,3 +63,22 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        ActingUser.Changed += OnActingUserChanged;
+
+        try
+        {
+            await ActingUser.LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+        }
+    }
+
+    private void OnActingUserChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => ActingUser.Changed -= OnActingUserChanged;
+}
