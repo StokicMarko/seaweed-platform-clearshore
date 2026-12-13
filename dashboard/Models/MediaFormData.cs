@@ -14,6 +14,31 @@ public class MediaFormData
 
     public HashSet<string> TechnologyTypes { get; set; } = new();
 
+    public MediaFormData Copy()
+    {
+        return new MediaFormData
+        {
+            TitleEn = TitleEn,
+            TitleEs = TitleEs,
+            TitleFr = TitleFr,
+            DescriptionEn = DescriptionEn,
+            DescriptionEs = DescriptionEs,
+            DescriptionFr = DescriptionFr,
+            TechnologyTypes = new HashSet<string>(TechnologyTypes)
+        };
+    }
+
+    public bool IsSameAs(MediaFormData other)
+    {
+        return FormText.Same(TitleEn, other.TitleEn) &&
+               FormText.Same(TitleEs, other.TitleEs) &&
+               FormText.Same(TitleFr, other.TitleFr) &&
+               FormText.Same(DescriptionEn, other.DescriptionEn) &&
+               FormText.Same(DescriptionEs, other.DescriptionEs) &&
+               FormText.Same(DescriptionFr, other.DescriptionFr) &&
+               TechnologyTypes.SetEquals(other.TechnologyTypes);
+    }
+
     public Dictionary<string, string> Validate(
         string? fileName,
         long fileSize,

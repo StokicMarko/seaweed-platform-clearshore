@@ -86,11 +86,16 @@ else if (data?.Country is CountryDto country)
                     }
 
                     <ActionButton Type="submit"
-                                  Disabled="@FormUnavailable">
+                                  Disabled="@(FormUnavailable || NothingChanged)">
                         @(submitting ? "Submitting..." : "Resubmit for approval")
                     </ActionButton>
 
                     <a href="@DetailsUrl" class="ms-3">Cancel</a>
+
+                    @if (NothingChanged)
+                    {
+                        <p class="form-hint mt-2 mb-0">Change something to submit.</p>
+                    }
                 </div>
             </form>
         </CardBody>
@@ -111,6 +116,8 @@ else if (data?.Country is CountryDto country)
     private bool loading => pageLoader.IsLoading;
 
     private CountryFormData formData = new();
+    private CountryFormData? loadedForm;
+    private bool loadedKeepPhoto;
     private bool keepPhoto;
     private IBrowserFile? selectedPhoto;
 
@@ -121,6 +128,12 @@ else if (data?.Country is CountryDto country)
     private bool submitting;
 
     private string DetailsUrl => $"my-requests/{Id}";
+
+    private bool NothingChanged =>
+        loadedForm is not null &&
+        formData.IsSameAs(loadedForm) &&
+        selectedPhoto is null &&
+        keepPhoto == loadedKeepPhoto;
 
     private bool FormUnavailable =>
         loading ||
@@ -149,6 +162,7 @@ else if (data?.Country is CountryDto country)
         selectedPhoto = null;
         keepPhoto = false;
         formData = new();
+        loadedForm = null;
 
         bool loaded = await pageLoader.LoadAsync(
             async cancellationToken =>
@@ -198,6 +212,8 @@ else if (data?.Country is CountryDto country)
             };
 
             keepPhoto = data.PhotoUrl is not null;
+            loadedForm = formData.Copy();
+            loadedKeepPhoto = keepPhoto;
         }
     }
 
@@ -272,7 +288,7 @@ else if (data?.Country is CountryDto country)
         errors = new();
         fieldErrors = new();
 
-        if (FormUnavailable || lifetime.IsCancellationRequested)
+        if (FormUnavailable || NothingChanged || lifetime.IsCancellationRequested)
         {
             return;
         }

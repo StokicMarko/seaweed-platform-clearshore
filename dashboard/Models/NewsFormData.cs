@@ -19,6 +19,29 @@ public class NewsFormData
             .ToList();
     }
 
+    public NewsFormData Copy()
+    {
+        return new NewsFormData
+        {
+            TitleEn = TitleEn,
+            TitleEs = TitleEs,
+            TitleFr = TitleFr,
+            TextEn = TextEn,
+            TextEs = TextEs,
+            TextFr = TextFr
+        };
+    }
+
+    public bool IsSameAs(NewsFormData other)
+    {
+        return FormText.Same(TitleEn, other.TitleEn) &&
+               FormText.Same(TitleEs, other.TitleEs) &&
+               FormText.Same(TitleFr, other.TitleFr) &&
+               FormText.Same(TextEn, other.TextEn) &&
+               FormText.Same(TextEs, other.TextEs) &&
+               FormText.Same(TextFr, other.TextFr);
+    }
+
     public Dictionary<string, string> Validate(
         IReadOnlyList<(string Name, long Size)> files,
         IReadOnlyList<MediaUploadRuleDto> rules,

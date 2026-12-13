@@ -46,6 +46,37 @@ public class CountryFormData
             : null;
     }
 
+    public CountryFormData Copy()
+    {
+        return new CountryFormData
+        {
+            KilometersOfMesh = KilometersOfMesh,
+            NumberOfDevices = NumberOfDevices,
+            InfoEn = InfoEn,
+            InfoEs = InfoEs,
+            InfoFr = InfoFr
+        };
+    }
+
+    public bool IsSameAs(CountryFormData other)
+    {
+        bool sameKilometers = ParseKilometers() is decimal kilometers &&
+                              other.ParseKilometers() is decimal otherKilometers
+            ? kilometers == otherKilometers
+            : FormText.Same(KilometersOfMesh, other.KilometersOfMesh);
+
+        bool sameDevices = ParseDevices() is int devices &&
+                           other.ParseDevices() is int otherDevices
+            ? devices == otherDevices
+            : FormText.Same(NumberOfDevices, other.NumberOfDevices);
+
+        return sameKilometers &&
+               sameDevices &&
+               FormText.Same(InfoEn, other.InfoEn) &&
+               FormText.Same(InfoEs, other.InfoEs) &&
+               FormText.Same(InfoFr, other.InfoFr);
+    }
+
     public Dictionary<string, string> Validate(
         (string Name, long Size)? photo,
         IReadOnlyList<MediaUploadRuleDto> rules)

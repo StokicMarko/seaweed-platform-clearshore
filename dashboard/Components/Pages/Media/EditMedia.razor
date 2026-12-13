@@ -91,7 +91,8 @@ else if (media is not null)
                            Technologies="@technologies"
                            Rules="@rules"
                            Busy="@FormUnavailable"
-                           FileChanged="OnFileChanged" />
+                           FileChanged="OnFileChanged"
+                           TechnologiesChanged="StateHasChanged" />
 
                 @if (selectedFile is not null)
                 {
@@ -110,13 +111,18 @@ else if (media is not null)
                     }
 
                     <ActionButton Type="submit"
-                                  Disabled="@FormUnavailable">
+                                  Disabled="@(FormUnavailable || NothingChanged)">
                         @(submitting ? "Submitting..." : "Submit")
                     </ActionButton>
 
                     <a href="media" class="ms-3">
                         Cancel and return to Manage media
                     </a>
+
+                    @if (NothingChanged)
+                    {
+                        <p class="form-hint mt-2 mb-0">Change something to submit.</p>
+                    }
                 </div>
             </form>
         </CardBody>
@@ -143,12 +149,18 @@ else if (media is not null)
     private int loadVersion => pageLoader.Version;
 
     private MediaFormData formData = new();
+    private MediaFormData? loadedForm;
     private List<string> errors = new();
     private Dictionary<string, string> fieldErrors = new();
 
     private IBrowserFile? selectedFile;
     private ChangeRequestDto? savedRequest;
     private bool submitting;
+
+    private bool NothingChanged =>
+        loadedForm is not null &&
+        formData.IsSameAs(loadedForm) &&
+        selectedFile is null;
 
     private bool FormUnavailable =>
         loading ||
@@ -178,6 +190,7 @@ else if (media is not null)
         savedRequest = null;
         selectedFile = null;
         formData = new();
+        loadedForm = null;
 
         bool loaded = await pageLoader.LoadAsync(
             async cancellationToken =>
@@ -245,6 +258,7 @@ else if (media is not null)
         if (loaded && pageLoader.Data is EditPageData data)
         {
             formData = data.Form;
+            loadedForm = formData.Copy();
         }
     }
 
@@ -277,7 +291,7 @@ else if (media is not null)
         errors = new();
         fieldErrors = new();
 
-        if (FormUnavailable || lifetime.IsCancellationRequested)
+        if (FormUnavailable || NothingChanged || lifetime.IsCancellationRequested)
         {
             return;
         }

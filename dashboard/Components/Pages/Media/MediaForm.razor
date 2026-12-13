@@ -94,6 +94,9 @@
     [Parameter]
     public EventCallback<IBrowserFile?> FileChanged { get; set; }
 
+    [Parameter]
+    public EventCallback TechnologiesChanged { get; set; }
+
     private string? ErrorFor(string key)
     {
         return FieldErrors.TryGetValue(key, out string? message)
@@ -101,7 +104,7 @@
             : null;
     }
 
-    private void SelectTechnology(string type, bool selected)
+    private async Task SelectTechnology(string type, bool selected)
     {
         if (selected)
         {
@@ -111,6 +114,8 @@
         {
             Data.TechnologyTypes.Remove(type);
         }
+
+        await TechnologiesChanged.InvokeAsync();
     }
 
     private async Task OnFilesChanged(IReadOnlyList<IBrowserFile> files)

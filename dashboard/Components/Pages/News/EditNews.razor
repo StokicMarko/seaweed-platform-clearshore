@@ -85,13 +85,18 @@ else if (data is not null)
                     }
 
                     <ActionButton Type="submit"
-                                  Disabled="@FormUnavailable">
+                                  Disabled="@(FormUnavailable || NothingChanged)">
                         @(submitting ? "Submitting..." : "Submit")
                     </ActionButton>
 
                     <a href="news" class="ms-3">
                         Cancel and return to Manage news
                     </a>
+
+                    @if (NothingChanged)
+                    {
+                        <p class="form-hint mt-2 mb-0">Change something to submit.</p>
+                    }
                 </div>
             </form>
         </CardBody>
@@ -112,6 +117,8 @@ else if (data is not null)
     private bool loading => pageLoader.IsLoading;
 
     private NewsFormData formData = new();
+    private NewsFormData? loadedForm;
+    private IReadOnlySet<string> loadedKeptFiles = new HashSet<string>();
     private IReadOnlySet<string> keptFiles = new HashSet<string>();
     private IReadOnlyList<IBrowserFile> selectedFiles = Array.Empty<IBrowserFile>();
 
@@ -122,6 +129,12 @@ else if (data is not null)
     private bool submitting;
 
     private int NewFilesAllowed => Math.Max(0, MaxFiles - keptFiles.Count);
+
+    private bool NothingChanged =>
+        loadedForm is not null &&
+        formData.IsSameAs(loadedForm) &&
+        selectedFiles.Count == 0 &&
+        keptFiles.SetEquals(loadedKeptFiles);
 
     private bool FormUnavailable =>
         loading ||
@@ -151,6 +164,7 @@ else if (data is not null)
         selectedFiles = Array.Empty<IBrowserFile>();
         keptFiles = new HashSet<string>();
         formData = new();
+        loadedForm = null;
 
         bool loaded = await pageLoader.LoadAsync(
             async cancellationToken =>
@@ -207,6 +221,8 @@ else if (data is not null)
             keptFiles = data.CurrentFiles
                 .Select(file => file.Key)
                 .ToHashSet();
+            loadedForm = formData.Copy();
+            loadedKeptFiles = new HashSet<string>(keptFiles);
         }
     }
 
@@ -239,7 +255,7 @@ else if (data is not null)
         errors = new();
         fieldErrors = new();
 
-        if (FormUnavailable || lifetime.IsCancellationRequested)
+        if (FormUnavailable || NothingChanged || lifetime.IsCancellationRequested)
         {
             return;
         }

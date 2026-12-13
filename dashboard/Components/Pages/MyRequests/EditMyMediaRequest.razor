@@ -84,7 +84,8 @@ else if (data?.Payload is MediaPayloadDto payload)
                            Technologies="@data.Technologies"
                            Rules="@data.Rules"
                            Busy="@FormUnavailable"
-                           FileChanged="OnFileChanged" />
+                           FileChanged="OnFileChanged"
+                           TechnologiesChanged="StateHasChanged" />
 
                 @if (selectedFile is not null)
                 {
@@ -92,11 +93,16 @@ else if (data?.Payload is MediaPayloadDto payload)
                 }
 
                 <div class="mt-4">
-                    <ActionButton Type="submit" Disabled="@FormUnavailable">
+                    <ActionButton Type="submit" Disabled="@(FormUnavailable || NothingChanged)">
                         @(submitting ? "Submitting..." : "Resubmit for approval")
                     </ActionButton>
 
                     <a href="@DetailsUrl" class="ms-3">Cancel</a>
+
+                    @if (NothingChanged)
+                    {
+                        <p class="form-hint mt-2 mb-0">Change something to submit.</p>
+                    }
                 </div>
             </form>
         </CardBody>
@@ -117,6 +123,7 @@ else if (data?.Payload is MediaPayloadDto payload)
     private bool loading => pageLoader.IsLoading;
 
     private MediaFormData formData = new();
+    private MediaFormData? loadedForm;
     private List<string> errors = new();
     private Dictionary<string, string> fieldErrors = new();
 
@@ -125,6 +132,11 @@ else if (data?.Payload is MediaPayloadDto payload)
     private bool submitting;
 
     private string DetailsUrl => $"my-requests/{Id}";
+
+    private bool NothingChanged =>
+        loadedForm is not null &&
+        formData.IsSameAs(loadedForm) &&
+        selectedFile is null;
 
     private bool FormUnavailable =>
         loading ||
@@ -152,6 +164,7 @@ else if (data?.Payload is MediaPayloadDto payload)
         savedRequest = null;
         selectedFile = null;
         formData = new();
+        loadedForm = null;
 
         bool loaded = await pageLoader.LoadAsync(
             async cancellationToken =>
@@ -182,6 +195,7 @@ else if (data?.Payload is MediaPayloadDto payload)
         if (loaded && data?.Payload is not null)
         {
             formData = ToForm(data.Payload);
+            loadedForm = formData.Copy();
         }
     }
 
@@ -257,7 +271,7 @@ else if (data?.Payload is MediaPayloadDto payload)
         errors = new();
         fieldErrors = new();
 
-        if (FormUnavailable || lifetime.IsCancellationRequested)
+        if (FormUnavailable || NothingChanged || lifetime.IsCancellationRequested)
         {
             return;
         }

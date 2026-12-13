@@ -91,13 +91,18 @@ else if (data is not null)
                     }
 
                     <ActionButton Type="submit"
-                                  Disabled="@FormUnavailable">
+                                  Disabled="@(FormUnavailable || NothingChanged)">
                         @(submitting ? "Submitting..." : "Submit")
                     </ActionButton>
 
                     <a href="countries" class="ms-3">
                         Cancel and return to Manage countries
                     </a>
+
+                    @if (NothingChanged)
+                    {
+                        <p class="form-hint mt-2 mb-0">Change something to submit.</p>
+                    }
                 </div>
             </form>
         </CardBody>
@@ -116,6 +121,8 @@ else if (data is not null)
     private bool loading => pageLoader.IsLoading;
 
     private CountryFormData formData = new();
+    private CountryFormData? loadedForm;
+    private bool loadedKeepPhoto;
     private bool keepPhoto;
     private IBrowserFile? selectedPhoto;
 
@@ -129,6 +136,12 @@ else if (data is not null)
         data is not null && !data.Country.IsOnMap
             ? "Add to map"
             : "Edit country";
+
+    private bool NothingChanged =>
+        loadedForm is not null &&
+        formData.IsSameAs(loadedForm) &&
+        selectedPhoto is null &&
+        keepPhoto == loadedKeepPhoto;
 
     private bool FormUnavailable =>
         loading ||
@@ -158,6 +171,7 @@ else if (data is not null)
         selectedPhoto = null;
         keepPhoto = false;
         formData = new();
+        loadedForm = null;
 
         bool loaded = await pageLoader.LoadAsync(
             async cancellationToken =>
@@ -202,6 +216,8 @@ else if (data is not null)
             };
 
             keepPhoto = data.PhotoUrl is not null;
+            loadedForm = formData.Copy();
+            loadedKeepPhoto = keepPhoto;
         }
     }
 
@@ -234,7 +250,7 @@ else if (data is not null)
         errors = new();
         fieldErrors = new();
 
-        if (FormUnavailable || lifetime.IsCancellationRequested)
+        if (FormUnavailable || NothingChanged || lifetime.IsCancellationRequested)
         {
             return;
         }
