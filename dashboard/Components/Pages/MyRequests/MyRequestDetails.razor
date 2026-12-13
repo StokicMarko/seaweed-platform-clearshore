@@ -11,7 +11,19 @@
 <PageHeading Pretitle="MY REQUESTS"
              Title="Request details"
              BackUrl="my-requests"
-             BackLabel="Back to My requests" />
+             BackLabel="Back to My requests">
+    <Actions>
+        @if (!pageLoader.IsLoading && pageLoader.ErrorMessage is null && CanEdit)
+        {
+            <Button Type="ButtonType.Link"
+                    LinkTo="@MyRequestRules.EditHref(request!)"
+                    BackgroundColor="TablerColor.Primary">
+                <Icon IconType="DashboardIcons.Edit" />
+                Edit and resubmit
+            </Button>
+        }
+    </Actions>
+</PageHeading>
 
 @if (pageLoader.IsLoading)
 {
@@ -36,12 +48,7 @@ else if (request is not null)
     else if (CanEdit)
     {
         <StatusMessage Title="Returned for correction.">
-            <p>The Main Admin returned this request. Correct it and submit it again.</p>
-            <Button Type="ButtonType.Link"
-                    LinkTo="@MyRequestRules.EditHref(request)"
-                    BackgroundColor="TablerColor.Primary">
-                Edit and resubmit
-            </Button>
+            <p class="mb-0">The Main Admin returned this request. Correct it and submit it again.</p>
         </StatusMessage>
     }
 

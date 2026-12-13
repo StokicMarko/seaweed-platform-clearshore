@@ -12,7 +12,14 @@
 
 <PageTitle>Adjust totals</PageTitle>
 
-<PageHeading Pretitle="COUNTRY & TOTALS" Title="Adjust totals" />
+<PageHeading Pretitle="COUNTRY & TOTALS" Title="Adjust totals">
+    <Actions>
+        <SubmitButton Form="adjustment-form"
+                      Text="Submit"
+                      Busy="@submitting"
+                      Disabled="@(!CanEdit)" />
+    </Actions>
+</PageHeading>
 
 <p>
     The reference total is the country figures plus all approved adjustments.
@@ -57,7 +64,8 @@
         <CardTitle>Adjustment</CardTitle>
     </CardHeader>
     <CardBody>
-        <form @onsubmit="SubmitAsync" @onsubmit:preventDefault novalidate>
+        <form id="adjustment-form"
+              @onsubmit="SubmitAsync" @onsubmit:preventDefault novalidate>
 
             <div class="mb-3">
                 <label for="direction" class="form-label required">Direction</label>
@@ -75,15 +83,6 @@
                        @bind-Value="kilometersText"
                        Disabled="@(!CanEdit)"
                        Error="@kilometersError" />
-
-            <div class="mt-4">
-                @if (submitting)
-                {
-                    <p role="status" aria-live="polite">Submitting your adjustment. Please wait...</p>
-                }
-
-                <ActionButton Type="submit" Disabled="@(!CanEdit)">Submit</ActionButton>
-            </div>
         </form>
     </CardBody>
 </Card>

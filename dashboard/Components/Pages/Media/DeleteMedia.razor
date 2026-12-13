@@ -16,7 +16,19 @@
 <PageHeading Pretitle="CONTENT OPERATIONS"
              Title="Delete media"
              BackUrl="media"
-             BackLabel="Back to Manage media" />
+             BackLabel="Back to Manage media">
+    <Actions>
+        @if (!loading && !pageLoader.IsBlocked && pageLoader.ErrorMessage is null && media is not null)
+        {
+            <SubmitButton OnClick="SubmitAsync"
+                          Text="Request deletion"
+                          Icon="DashboardIcons.Trash"
+                          Danger="true"
+                          Busy="@submitting"
+                          Disabled="@(submitting || savedRequest is not null)" />
+        }
+    </Actions>
+</PageHeading>
 
 @if (loading)
 {
@@ -89,20 +101,6 @@ else if (media is not null)
             <MediaFilePreview Url="@MediaReader.GetFileUrl(media)"
                               ContentType="@media.ContentType"
                               FileName="@media.FileName" />
-
-            <div class="mt-4">
-                <Button BackgroundColor="TablerColor.Danger"
-                        OnClick="SubmitAsync"
-                        Disabled="@(loading ||
-                                    submitting ||
-                                    savedRequest is not null)">
-                    @(submitting
-                        ? "Submitting..."
-                        : "Submit deletion request")
-                </Button>
-
-                <a href="media" class="ms-3">Cancel</a>
-            </div>
         </CardBody>
     </Card>
 }

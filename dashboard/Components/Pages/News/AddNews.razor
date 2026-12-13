@@ -12,7 +12,17 @@
 <PageHeading Pretitle="CONTENT OPERATIONS"
              Title="Add news"
              BackUrl="news"
-             BackLabel="Back to Manage news" />
+             BackLabel="Back to Manage news">
+    <Actions>
+        @if (!loading)
+        {
+            <SubmitButton Form="news-form"
+                          Text="Submit"
+                          Busy="@uploading"
+                          Disabled="@(uploading || savedRequest is not null)" />
+        }
+    </Actions>
+</PageHeading>
 
 <p>
     Enter the title and the news text in all three languages, and add files if you want.
@@ -43,7 +53,8 @@ else
                 </StatusMessage>
             }
 
-            <form @onsubmit="SubmitAsync"
+            <form id="news-form"
+                  @onsubmit="SubmitAsync"
                   @onsubmit:preventDefault
                   novalidate>
 
@@ -53,22 +64,6 @@ else
                           MaxFiles="MaxFiles"
                           Busy="@(uploading || savedRequest is not null)"
                           FilesChanged="OnFilesChanged" />
-
-                <div class="mt-4">
-                    @if (uploading)
-                    {
-                        <p role="status" aria-live="polite">
-                            Uploading and submitting your change request.
-                            Please wait...
-                        </p>
-                    }
-
-                    <ActionButton Type="submit"
-                                  Disabled="@(uploading || loading || savedRequest is not null)">
-                        Submit
-                    </ActionButton>
-                </div>
-
             </form>
         </CardBody>
     </Card>

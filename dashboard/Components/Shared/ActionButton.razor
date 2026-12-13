@@ -1,32 +1,14 @@
-@if (IsSubmit)
-{
-    <button type="submit"
-            class="btn btn-primary"
-            disabled="@Disabled">
-        @if (Icon is not null)
-        {
-            <Icon IconType="@Icon" />
-        }
-        @ChildContent
-    </button>
-}
-else
-{
-    <Button Type="ButtonType.Button"
-            Disabled="Disabled"
-            OnClick="HandleClick">
-        @if (Icon is not null)
-        {
-            <Icon IconType="@Icon" CssClass="text-secondary" />
-        }
-        @ChildContent
-    </Button>
-}
+<Button Type="ButtonType.Button"
+        Disabled="Disabled"
+        OnClick="HandleClick">
+    @if (Icon is not null)
+    {
+        <Icon IconType="@Icon" CssClass="text-secondary" />
+    }
+    @ChildContent
+</Button>
 
 @code {
-    [Parameter]
-    public string Type { get; set; } = "button";
-
     [Parameter]
     public IIconType? Icon { get; set; }
 
@@ -38,9 +20,6 @@ else
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
-
-    private bool IsSubmit =>
-        string.Equals(Type, "submit", StringComparison.OrdinalIgnoreCase);
 
     private Task HandleClick() => OnClick.InvokeAsync();
 }

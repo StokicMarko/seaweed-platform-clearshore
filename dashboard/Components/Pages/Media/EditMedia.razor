@@ -23,7 +23,18 @@
 <PageHeading Pretitle="CONTENT OPERATIONS"
              Title="Edit media"
              BackUrl="media"
-             BackLabel="Back to Manage media" />
+             BackLabel="Back to Manage media">
+    <Actions>
+        @if (!loading && !pageLoader.IsBlocked && pageLoader.ErrorMessage is null && media is not null)
+        {
+            <SubmitButton Form="media-form"
+                          Text="Submit"
+                          Busy="@submitting"
+                          Disabled="@(FormUnavailable || NothingChanged)"
+                          DisabledHint="Change something to submit." />
+        }
+    </Actions>
+</PageHeading>
 
 @if (loading)
 {
@@ -79,7 +90,8 @@ else if (media is not null)
                 </p>
             </section>
 
-            <form @onsubmit="SubmitAsync"
+            <form id="media-form"
+                  @onsubmit="SubmitAsync"
                   @onsubmit:preventDefault
                   @oninput="OnFormChanged"
                   @onchange="OnFormChanged"
@@ -100,30 +112,6 @@ else if (media is not null)
                         Replacement selected: @selectedFile.Name.
                     </p>
                 }
-
-                <div class="mt-4">
-                    @if (submitting)
-                    {
-                        <p role="status" aria-live="polite">
-                            Uploading and submitting your change request.
-                            Please wait...
-                        </p>
-                    }
-
-                    <ActionButton Type="submit"
-                                  Disabled="@(FormUnavailable || NothingChanged)">
-                        @(submitting ? "Submitting..." : "Submit")
-                    </ActionButton>
-
-                    <a href="media" class="ms-3">
-                        Cancel and return to Manage media
-                    </a>
-
-                    @if (NothingChanged)
-                    {
-                        <p class="form-hint mt-2 mb-0">Change something to submit.</p>
-                    }
-                </div>
             </form>
         </CardBody>
     </Card>

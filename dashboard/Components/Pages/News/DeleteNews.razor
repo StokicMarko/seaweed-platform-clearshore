@@ -17,7 +17,19 @@
 <PageHeading Pretitle="CONTENT OPERATIONS"
              Title="Delete news"
              BackUrl="news"
-             BackLabel="Back to Manage news" />
+             BackLabel="Back to Manage news">
+    <Actions>
+        @if (!loading && !pageLoader.IsBlocked && pageLoader.ErrorMessage is null && news is not null)
+        {
+            <SubmitButton OnClick="SubmitAsync"
+                          Text="Request deletion"
+                          Icon="DashboardIcons.Trash"
+                          Danger="true"
+                          Busy="@submitting"
+                          Disabled="@(submitting || savedRequest is not null)" />
+        }
+    </Actions>
+</PageHeading>
 
 @if (loading)
 {
@@ -82,20 +94,6 @@ else if (news is not null)
             </dl>
 
             <FileCarousel Files="@NewsFiles" />
-
-            <div class="mt-4">
-                <Button BackgroundColor="TablerColor.Danger"
-                        OnClick="SubmitAsync"
-                        Disabled="@(loading ||
-                                    submitting ||
-                                    savedRequest is not null)">
-                    @(submitting
-                        ? "Submitting..."
-                        : "Submit deletion request")
-                </Button>
-
-                <a href="news" class="ms-3">Cancel</a>
-            </div>
         </CardBody>
     </Card>
 }

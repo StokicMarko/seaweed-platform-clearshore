@@ -17,7 +17,18 @@
 <PageHeading Pretitle="CONTENT OPERATIONS"
              Title="Edit news"
              BackUrl="news"
-             BackLabel="Back to Manage news" />
+             BackLabel="Back to Manage news">
+    <Actions>
+        @if (!loading && !pageLoader.IsBlocked && pageLoader.ErrorMessage is null && data is not null)
+        {
+            <SubmitButton Form="news-form"
+                          Text="Submit"
+                          Busy="@submitting"
+                          Disabled="@(FormUnavailable || NothingChanged)"
+                          DisabledHint="Change something to submit." />
+        }
+    </Actions>
+</PageHeading>
 
 @if (loading)
 {
@@ -56,7 +67,8 @@ else if (data is not null)
                 approves this request.
             </p>
 
-            <form @onsubmit="SubmitAsync"
+            <form id="news-form"
+                  @onsubmit="SubmitAsync"
                   @onsubmit:preventDefault
                   @oninput="ClearErrors"
                   @onchange="ClearErrors"
@@ -74,30 +86,6 @@ else if (data is not null)
                           MaxFiles="@NewFilesAllowed"
                           Busy="@FormUnavailable"
                           FilesChanged="OnFilesChanged" />
-
-                <div class="mt-4">
-                    @if (submitting)
-                    {
-                        <p role="status" aria-live="polite">
-                            Uploading and submitting your change request.
-                            Please wait...
-                        </p>
-                    }
-
-                    <ActionButton Type="submit"
-                                  Disabled="@(FormUnavailable || NothingChanged)">
-                        @(submitting ? "Submitting..." : "Submit")
-                    </ActionButton>
-
-                    <a href="news" class="ms-3">
-                        Cancel and return to Manage news
-                    </a>
-
-                    @if (NothingChanged)
-                    {
-                        <p class="form-hint mt-2 mb-0">Change something to submit.</p>
-                    }
-                </div>
             </form>
         </CardBody>
     </Card>

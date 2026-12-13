@@ -18,7 +18,17 @@
 <PageHeading Pretitle="CONTENT OPERATIONS"
              Title="Add media"
              BackUrl="media"
-             BackLabel="Back to Manage media" />
+             BackLabel="Back to Manage media">
+    <Actions>
+        @if (!loading)
+        {
+            <SubmitButton Form="media-form"
+                          Text="Submit"
+                          Busy="@uploading"
+                          Disabled="@(uploading || savedRequest is not null)" />
+        }
+    </Actions>
+</PageHeading>
 
 <p>
     Choose one picture, video or 3D model and at least one technology, then enter all three language versions.
@@ -49,7 +59,8 @@ else
                 </StatusMessage>
             }
 
-            <form @onsubmit="SubmitAsync"
+            <form id="media-form"
+                  @onsubmit="SubmitAsync"
                   @onsubmit:preventDefault
                   novalidate>
 
@@ -59,24 +70,6 @@ else
                            Technologies="@technologies"
                            Busy="@(uploading || savedRequest is not null)"
                            FileChanged="OnFileChanged" />
-
-                <div class="mt-4">
-                    @if (uploading)
-                    {
-                        <p role="status" aria-live="polite">
-                            Uploading and submitting your change request.
-                            Please wait...
-                        </p>
-                    }
-
-                    <ActionButton Type="submit"
-                                  Disabled="@(uploading || loading || savedRequest is not null)">
-                        @(uploading ? "Uploading..." : "Submit")
-                    </ActionButton>
-
-                    <a href="media" class="ms-3">Cancel</a>
-                </div>
-
             </form>
         </CardBody>
     </Card>

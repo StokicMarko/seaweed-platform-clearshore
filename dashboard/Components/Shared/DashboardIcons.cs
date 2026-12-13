@@ -34,6 +34,11 @@ public static class DashboardIcons
         "<path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\" />",
         false);
 
+    public static readonly IIconType Send = new TablerIcon(
+        "<path d=\"M10 14l11 -11\" />" +
+        "<path d=\"M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5\" />",
+        false);
+
     public static readonly IIconType Plus = new TablerIcon(
         "<path d=\"M12 5l0 14\" />" +
         "<path d=\"M5 12l14 0\" />",
