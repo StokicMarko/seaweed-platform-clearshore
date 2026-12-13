@@ -6,7 +6,7 @@
         BackgroundColorType="ColorType.Outline"
         IsIcon="@IconOnly"
         class="table-action"
-        title="@(IconOnly ? Text : null)"
+        title="@(Tooltip ?? (IconOnly ? Text : null))"
         aria-label="@AriaLabel">
     @if (Icon is not null)
     {
@@ -39,4 +39,7 @@
 
     [Parameter]
     public bool IconOnly { get; set; }
+
+    [Parameter]
+    public string? Tooltip { get; set; }
 }

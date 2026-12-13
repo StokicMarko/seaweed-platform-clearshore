@@ -1,8 +1,11 @@
-<Badge BackgroundColor="Color">@Status</Badge>
+<Badge BackgroundColor="Color" title="@Tooltip">@Status</Badge>
 
 @code {
     [Parameter, EditorRequired]
     public string Status { get; set; } = "";
+
+    [Parameter]
+    public string? Tooltip { get; set; }
 
     private TablerColor Color => Status.ToLowerInvariant() switch
     {

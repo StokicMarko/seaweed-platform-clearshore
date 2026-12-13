@@ -3,15 +3,24 @@
 
 @if (Requests is null || HasUnknownStatus)
 {
-    @* Unknown status must not be treated as permission to edit. *@
     <div>
-        <span role="status">Request status unavailable</span>
+        @if (!IconOnly)
+        {
+            <span role="status">Request status unavailable</span>
+        }
 
         <TableActions>
-            <EditButton Text="@EditText" Label="@Title" Disabled="true" />
+            <EditButton Text="@EditText"
+                        Label="@Title"
+                        Disabled="true"
+                        IconOnly="@IconOnly"
+                        Tooltip="@(IconOnly ? UnknownStatusTooltip : null)" />
             @if (ShowDelete)
             {
-                <DeleteButton Label="@Title" Disabled="true" />
+                <DeleteButton Label="@Title"
+                              Disabled="true"
+                              IconOnly="@IconOnly"
+                              Tooltip="@(IconOnly ? UnknownStatusTooltip : null)" />
             }
         </TableActions>
     </div>
@@ -26,28 +35,43 @@ else
             <TableActions>
                 @foreach (string status in openStatuses)
                 {
-                    <StatusBadge Status="@status" />
+                    <StatusBadge Status="@status" Tooltip="@BlockedTooltip" />
                 }
 
-                <EditButton Text="@EditText" Label="@Title" Disabled="true" />
+                <EditButton Text="@EditText"
+                            Label="@Title"
+                            Disabled="true"
+                            IconOnly="@IconOnly"
+                            Tooltip="@(IconOnly ? BlockedTooltip : null)" />
                 @if (ShowDelete)
                 {
-                    <DeleteButton Label="@Title" Disabled="true" />
+                    <DeleteButton Label="@Title"
+                                  Disabled="true"
+                                  IconOnly="@IconOnly"
+                                  Tooltip="@(IconOnly ? BlockedTooltip : null)" />
                 }
             </TableActions>
 
-            <p class="blocking-message">
-                An open request blocks @(ShowDelete ? "Edit and Delete" : EditText).
-            </p>
+            @if (!IconOnly)
+            {
+                <p class="blocking-message">
+                    An open request blocks @BlockedActions.
+                </p>
+            }
         </div>
     }
     else
     {
         <TableActions>
-            <EditButton Text="@EditText" Href="@(EditHref ?? $"media/{MediaId}/edit")" Label="@Title" />
+            <EditButton Text="@EditText"
+                        Href="@(EditHref ?? $"media/{MediaId}/edit")"
+                        Label="@Title"
+                        IconOnly="@IconOnly" />
             @if (ShowDelete)
             {
-                <DeleteButton Href="@(DeleteHref ?? $"media/{MediaId}/delete")" Label="@Title" />
+                <DeleteButton Href="@(DeleteHref ?? $"media/{MediaId}/delete")"
+                              Label="@Title"
+                              IconOnly="@IconOnly" />
             }
         </TableActions>
     }
@@ -72,10 +96,19 @@ else
     [Parameter]
     public bool ShowDelete { get; set; } = true;
 
-    // Null means the request-status lookup has not succeeded.
-    // A non-null list must include both Pending and Returned requests.
+    [Parameter]
+    public bool IconOnly { get; set; }
+
     [Parameter]
     public IReadOnlyList<OpenRequestDto>? Requests { get; set; }
+
+    private string BlockedActions => ShowDelete ? "Edit and Delete" : EditText;
+
+    private string BlockedTooltip =>
+        $"An open request blocks {BlockedActions} until the Main Admin reviews it.";
+
+    private string UnknownStatusTooltip =>
+        $"{BlockedActions} unavailable: the request status could not be checked.";
 
     private bool HasUnknownStatus =>
         Requests is not null &&
