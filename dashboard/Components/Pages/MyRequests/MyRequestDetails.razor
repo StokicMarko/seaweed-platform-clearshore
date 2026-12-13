@@ -52,13 +52,10 @@ else if (request is not null)
         <CardBody>
             <dl class="row mb-0">
                 <dt class="col-sm-3">Content</dt>
-                <dd class="col-sm-9">@request.TargetType</dd>
+                <dd class="col-sm-9">@MyRequestRules.ContentName(request.TargetType)</dd>
 
                 <dt class="col-sm-3">Type</dt>
                 <dd class="col-sm-9">@request.Type</dd>
-
-                <dt class="col-sm-3">Item id</dt>
-                <dd class="col-sm-9">@(request.TargetId?.ToString() ?? "New")</dd>
 
                 <dt class="col-sm-3">Submitted</dt>
                 <dd class="col-sm-9">@request.CreatedAt.ToString("dd-MM-yyyy HH\\:mm")</dd>

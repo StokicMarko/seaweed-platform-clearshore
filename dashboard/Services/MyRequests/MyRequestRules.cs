@@ -13,6 +13,15 @@ public static class MyRequestRules
     public static bool IsCountry(ChangeRequestDto request) =>
         string.Equals(request.TargetType, "CountryDeployment", StringComparison.OrdinalIgnoreCase);
 
+    public static string ContentName(string targetType) => targetType switch
+    {
+        "Media" => "Media",
+        "News" => "News",
+        "CountryDeployment" => "Country",
+        "ReferenceAdjustment" => "Totals",
+        _ => targetType
+    };
+
     public static bool CanEdit(ChangeRequestDto request) =>
         (IsMedia(request) || IsNews(request) || IsCountry(request)) &&
         string.Equals(request.Status, "Returned", StringComparison.OrdinalIgnoreCase) &&

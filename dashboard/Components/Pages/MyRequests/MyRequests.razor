@@ -44,10 +44,9 @@
                 <table class="table table-vcenter card-table">
                     <thead>
                         <tr>
-                            <th scope="col">Id</th>
+                            <th scope="col">Request no.</th>
                             <th scope="col">Content</th>
                             <th scope="col">Type</th>
-                            <th scope="col">Item id</th>
                             <th scope="col">Submitted</th>
                             <th scope="col">Status</th>
                             <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -60,9 +59,8 @@
                             <tr @key="request.Id"
                                 class="@(request.Id == Highlight ? "row-highlight" : null)">
                                 <td>@request.Id</td>
-                                <td>@request.TargetType</td>
+                                <td>@MyRequestRules.ContentName(request.TargetType)</td>
                                 <td>@request.Type</td>
-                                <td>@(request.TargetId?.ToString() ?? "New")</td>
                                 <td class="text-nowrap text-secondary">@request.CreatedAt.ToString("dd-MM-yyyy HH\\:mm")</td>
                                 <td><StatusBadge Status="@request.Status" /></td>
                                 <td class="actions-cell">
