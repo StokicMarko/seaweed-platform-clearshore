@@ -28,7 +28,9 @@
 else if (pageLoader.IsBlocked)
 {
     <ChangeBlockedMessage Title="Editing is unavailable."
-                          ItemName="news item" />
+                          ItemName="news item"
+                          BasePath="api/news"
+                          ItemId="@Id" />
 }
 else if (pageLoader.ErrorMessage is string loadingError)
 {

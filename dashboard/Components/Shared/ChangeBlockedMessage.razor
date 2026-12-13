@@ -1,8 +1,34 @@
+@using ApiContracts.ChangeRequests
+@using Dashboard.Services.ChangeRequests
+@using Dashboard.Services.Users
+@inject IOpenRequestReader OpenRequestReader
+@inject ActingUser ActingUser
+
 <StatusMessage IsError="true" Title="@Title">
     <p>
         This @ItemName already has a Pending or Returned change request.
         Edit and Delete are unavailable until that request is resolved.
     </p>
+
+    @if (blockingRequest is not null)
+    {
+        @if (IsOwnRequest)
+        {
+            <p class="mb-0">
+                <a href="@($"my-requests/{blockingRequest.RequestId}")">Open your request</a>
+            </p>
+        }
+        else if (ActingUser.IsMainAdmin)
+        {
+            <p class="mb-0">
+                <a href="@($"change-requests/{blockingRequest.RequestId}")">Open it in Review requests</a>
+            </p>
+        }
+        else
+        {
+            <p class="mb-0">It was sent by another member.</p>
+        }
+    }
 </StatusMessage>
 
 @code {
@@ -11,4 +37,35 @@
 
     [Parameter, EditorRequired]
     public string ItemName { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string BasePath { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public int ItemId { get; set; }
+
+    private OpenRequestDto? blockingRequest;
+
+    private bool IsOwnRequest =>
+        blockingRequest?.RequestedBy == ActingUser.Current?.Id;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            List<OpenRequestDto> openRequests =
+                await OpenRequestReader.GetOpenRequestsAsync(BasePath);
+
+            blockingRequest = openRequests
+                .FirstOrDefault(request => request.ItemId == ItemId);
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or
+            TaskCanceledException or
+            InvalidOperationException or
+            System.Text.Json.JsonException)
+        {
+            blockingRequest = null;
+        }
+    }
 }

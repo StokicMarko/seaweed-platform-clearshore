@@ -27,7 +27,9 @@
 else if (pageLoader.IsBlocked)
 {
     <ChangeBlockedMessage Title="Deletion is unavailable."
-                          ItemName="media item" />
+                          ItemName="media item"
+                          BasePath="api/media"
+                          ItemId="@Id" />
 }
 else if (pageLoader.ErrorMessage is string loadingError)
 {
