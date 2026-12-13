@@ -46,8 +46,7 @@
               @onsubmit:preventDefault
               novalidate>
 
-            <NewsForm @key="formVersion"
-                      Data="@formData"
+            <NewsForm Data="@formData"
                       FieldErrors="@fieldErrors"
                       Rules="@rules"
                       MaxFiles="MaxFiles"
@@ -77,7 +76,6 @@
     private const int MaxFiles = 5;
 
     private NewsFormData formData = new();
-    private int formVersion;
     private readonly CancellationTokenSource lifetime = new();
 
     private List<MediaUploadRuleDto> rules = new();

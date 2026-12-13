@@ -52,8 +52,7 @@
               @onsubmit:preventDefault
               novalidate>
 
-            <MediaForm @key="formVersion"
-                       Data="@formData"
+            <MediaForm Data="@formData"
                        FieldErrors="@fieldErrors"
                        Rules="@rules"
                        Technologies="@technologies"
@@ -83,7 +82,6 @@
 
 @code {
     private MediaFormData formData = new();
-    private int formVersion;
     private readonly CancellationTokenSource lifetime = new();
 
     private List<TechnologyDto> technologies = new();
