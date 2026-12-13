@@ -2,6 +2,7 @@
 @using ApiContracts.ChangeRequests
 @using Dashboard.Components.Pages.ChangeRequests
 @using Dashboard.Services.Loading
+@using Dashboard.Services.ChangeRequests
 @using Dashboard.Services.MyRequests
 @inject IMyRequestsReader MyRequestsReader
 @implements IDisposable
@@ -17,7 +18,8 @@
         {
             <Button Type="ButtonType.Link"
                     LinkTo="@MyRequestRules.EditHref(request!)"
-                    BackgroundColor="TablerColor.Primary">
+                    BackgroundColor="TablerColor.Primary"
+                    BackgroundColorType="ColorType.Outline">
                 <Icon IconType="DashboardIcons.Edit" />
                 Edit and resubmit
             </Button>
@@ -59,10 +61,10 @@ else if (request is not null)
         <CardBody>
             <dl class="row mb-0">
                 <dt class="col-sm-3">Content</dt>
-                <dd class="col-sm-9">@MyRequestRules.ContentName(request.TargetType)</dd>
+                <dd class="col-sm-9">@RequestLabels.Content(request.TargetType)</dd>
 
-                <dt class="col-sm-3">Type</dt>
-                <dd class="col-sm-9">@request.Type</dd>
+                <dt class="col-sm-3">Change</dt>
+                <dd class="col-sm-9">@RequestLabels.Change(request.Type)</dd>
 
                 <dt class="col-sm-3">Submitted</dt>
                 <dd class="col-sm-9">@request.CreatedAt.ToString("dd-MM-yyyy HH\\:mm")</dd>

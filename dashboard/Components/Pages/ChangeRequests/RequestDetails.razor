@@ -2,164 +2,127 @@
 @using ApiContracts.ChangeRequests
 @using Dashboard.Components.Shared
 @using Dashboard.Services.ChangeRequests
+@using Dashboard.Services.Users
 @inject IChangeRequestReviewService ReviewService
+@inject ActingUser ActingUser
+@inject TabBlazor.Services.IModalService ModalService
 @implements IDisposable
 
 <PageTitle>Request details</PageTitle>
 
-<main class="request-details">
-    <header>
-        <h1>Request details</h1>
-        <a href="change-requests">Back to Pending requests</a>
-    </header>
+<PageHeading Pretitle="REVIEW"
+             Title="Request details"
+             BackUrl="change-requests"
+             BackLabel="Back to Review requests">
+    <Actions>
+        @if (request is not null && !loading)
+        {
+            <div class="d-flex gap-2">
+                @if (!IsDelete)
+                {
+                    <ActionButton Icon="DashboardIcons.ArrowBackUp"
+                                  Color="orange"
+                                  Disabled="@(!CanReview)"
+                                  OnClick="() => ConfirmAsync(ReviewAction.Return)">
+                        Return
+                    </ActionButton>
+                }
 
-    @if (loading)
+                <ActionButton Icon="DashboardIcons.X"
+                              Color="danger"
+                              Disabled="@(!CanReview)"
+                              OnClick="() => ConfirmAsync(ReviewAction.Decline)">
+                    Decline
+                </ActionButton>
+
+                <SubmitButton Text="Approve"
+                              Color="success"
+                              Icon="DashboardIcons.Check"
+                              BusyText="Processing..."
+                              Busy="@busy"
+                              Disabled="@(!CanReview)"
+                              DisabledHint="Only a request waiting for review can be approved."
+                              OnClick="() => ConfirmAsync(ReviewAction.Approve)" />
+            </div>
+        }
+    </Actions>
+</PageHeading>
+
+@if (errorMessage is not null)
+{
+    <StatusMessage IsError="true"
+                   Title="The operation could not be completed.">
+        <p class="mb-0">@errorMessage</p>
+
+        @if (requiresRefresh)
+        {
+            <p class="mb-0">
+                Reload the request before trying another action.
+                The previous action may have reached the server.
+            </p>
+        }
+    </StatusMessage>
+
+    @if (requiresRefresh && !completed)
     {
-        <p role="status">Loading request details...</p>
+        <ActionButton Icon="DashboardIcons.Refresh"
+                      Disabled="@(loading || busy)"
+                      OnClick="LoadAsync">
+            Reload request
+        </ActionButton>
     }
+}
 
-    @if (errorMessage is not null)
+@if (successMessage is not null)
+{
+    <StatusMessage Title="@successMessage">
+        @if (completed)
+        {
+            <p class="mb-0"><a href="change-requests">Back to Review requests</a></p>
+        }
+    </StatusMessage>
+}
+
+@if (loading)
+{
+    <FormSkeleton Label="Loading the request..." />
+}
+else if (request is not null)
+{
+    @if (!IsPending && successMessage is null)
     {
-        <StatusMessage IsError="true"
-                       Title="The operation could not be completed.">
-            <p>@errorMessage</p>
-
-            @if (requiresRefresh)
-            {
-                <p>
-                    Refresh the request before attempting another action.
-                    The previous operation may have reached the server.
-                </p>
-            }
+        <StatusMessage Title="Returned for correction.">
+            <p class="mb-0">The staff member must correct it and submit it again before it can be reviewed.</p>
         </StatusMessage>
     }
 
-    @if (successMessage is not null)
-    {
-        <StatusMessage Title="@successMessage" />
-    }
+    <Card class="mb-3">
+        <CardHeader>
+            <CardTitle>Request summary</CardTitle>
+        </CardHeader>
+        <CardBody>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Content</dt>
+                <dd class="col-sm-9">@RequestLabels.Content(request.TargetType)</dd>
 
-    @if (request is not null && !loading)
-    {
-        <section aria-labelledby="request-summary-heading">
-            <h2 id="request-summary-heading">Request summary</h2>
+                <dt class="col-sm-3">Change</dt>
+                <dd class="col-sm-9">@RequestLabels.Change(request.Type)</dd>
 
-            <dl>
-                <dt>Id</dt>
-                <dd>@request.Id</dd>
+                <dt class="col-sm-3">Requested by</dt>
+                <dd class="col-sm-9">@ActingUser.NameOf(request.RequestedBy)</dd>
 
-                <dt>Target type</dt>
-                <dd>@request.TargetType</dd>
+                <dt class="col-sm-3">Submitted</dt>
+                <dd class="col-sm-9">@request.CreatedAt.ToString("dd-MM-yyyy HH\\:mm")</dd>
 
-                <dt>Type</dt>
-                <dd>@request.Type</dd>
-
-                <dt>Target id</dt>
-                <dd>@(request.TargetId?.ToString() ?? "—")</dd>
-
-                <dt>Requested by</dt>
-                <dd>@request.RequestedBy</dd>
-
-                <dt>Created at</dt>
-                <dd>
-                    @request.CreatedAt.ToString("dd-MM-yyyy HH\\:mm zzz")
-                </dd>
-
-                <dt>Status</dt>
-                <dd>
-                    <StatusBadge Status="@request.Status" />
-                </dd>
+                <dt class="col-sm-3">Status</dt>
+                <dd class="col-sm-9"><StatusBadge Status="@request.Status" /></dd>
             </dl>
-        </section>
+        </CardBody>
+    </Card>
 
-        <RequestTargetView Request="@request"
-                           FileUrl="ReviewService.GetFileUrl" />
-
-        <section aria-labelledby="review-actions-heading">
-            <h2 id="review-actions-heading">Review actions</h2>
-
-            @if (!IsPending)
-            {
-                <p>
-                    Only Pending requests can be approved,
-                    declined or returned.
-                </p>
-            }
-
-            <div class="review-actions">
-                <button type="button"
-                        disabled="@(!CanReview || selectedAction is not null)"
-                        @onclick="() => BeginConfirmation(ReviewAction.Approve)">
-                    Approve
-                </button>
-
-                <button type="button"
-                        disabled="@(!CanReview || selectedAction is not null)"
-                        @onclick="() => BeginConfirmation(ReviewAction.Decline)">
-                    Decline
-                </button>
-
-                @if (!IsDelete)
-                {
-                    <button type="button"
-                            disabled="@(!CanReview || selectedAction is not null)"
-                            @onclick="() => BeginConfirmation(ReviewAction.Return)">
-                        Return
-                    </button>
-                }
-            </div>
-
-            @if (selectedAction is not null)
-            {
-                <section class="confirmation"
-                         role="group"
-                         aria-labelledby="confirmation-heading">
-                    <h3 id="confirmation-heading">
-                        Confirm @selectedAction
-                    </h3>
-
-                    <p>@ConfirmationText</p>
-
-                    <div class="review-actions">
-                        <button type="button"
-                                disabled="@busy"
-                                @onclick="ConfirmAsync">
-                            @(busy
-                                ? "Processing..."
-                                : $"Confirm {selectedAction}")
-                        </button>
-
-                        <button type="button"
-                                disabled="@busy"
-                                @onclick="CancelConfirmation">
-                            Cancel
-                        </button>
-                    </div>
-                </section>
-            }
-
-            @if (busy)
-            {
-                <p role="status" aria-live="polite">
-                    Processing the review action. Please wait...
-                </p>
-            }
-        </section>
-    }
-
-    <footer>
-        @if (!completed)
-        {
-            <button type="button"
-                    disabled="@(loading || busy)"
-                    @onclick="LoadAsync">
-                Refresh details
-            </button>
-        }
-
-        <a href="change-requests">Back to Pending requests</a>
-    </footer>
-</main>
+    <RequestTargetView Request="@request"
+                       FileUrl="ReviewService.GetFileUrl" />
+}
 
 @code {
     [Parameter]
@@ -168,7 +131,6 @@
     private readonly CancellationTokenSource lifetime = new();
 
     private ChangeRequestDetailDto? request;
-    private ReviewAction? selectedAction;
 
     private string? errorMessage;
     private string? successMessage;
@@ -211,18 +173,28 @@
         !requiresRefresh &&
         !completed;
 
-    private string ConfirmationText => selectedAction switch
+    private static (string Title, string Message, string ConfirmText, IIconType Icon, string Color) Confirmation(ReviewAction action) => action switch
     {
-        ReviewAction.Approve =>
-            "Apply the proposed change and remove this change request?",
+        ReviewAction.Approve => (
+            "Approve this request?",
+            "The change is published and the request is removed.",
+            "Approve",
+            DashboardIcons.Check,
+            "success"),
 
-        ReviewAction.Decline =>
-            "Discard this change request and remove the files stored for it?",
+        ReviewAction.Decline => (
+            "Decline this request?",
+            "The change is discarded and the files stored for it are removed.",
+            "Decline",
+            DashboardIcons.X,
+            "danger"),
 
-        ReviewAction.Return =>
-            "Return this change request to the staff member for correction?",
-
-        _ => ""
+        _ => (
+            "Return this request?",
+            "The staff member can correct it and submit it again.",
+            "Return",
+            DashboardIcons.ArrowBackUp,
+            "orange")
     };
 
     protected override Task OnParametersSetAsync()
@@ -251,7 +223,6 @@
 
         loading = true;
         request = null;
-        selectedAction = null;
         errorMessage = null;
         successMessage = null;
         requiresRefresh = true;
@@ -296,29 +267,35 @@
         }
     }
 
-    private void BeginConfirmation(ReviewAction action)
+    private async Task ConfirmAsync(ReviewAction action)
     {
-        if (!CanReview || selectedAction is not null)
+        if (!CanReview)
         {
             return;
         }
 
-        errorMessage = null;
-        successMessage = null;
-        selectedAction = action;
-    }
+        var confirmation = Confirmation(action);
 
-    private void CancelConfirmation()
-    {
-        if (!busy)
+        RenderComponent<ReviewConfirmDialog> dialog = new RenderComponent<ReviewConfirmDialog>()
+            .Set(d => d.Message, confirmation.Message)
+            .Set(d => d.ConfirmText, confirmation.ConfirmText)
+            .Set(d => d.Icon, confirmation.Icon)
+            .Set(d => d.Color, confirmation.Color)
+            .Set(d => d.OnConfirm, EventCallback.Factory.Create(this, () => RunAsync(action)));
+
+        ModalOptions options = new()
         {
-            selectedAction = null;
-        }
+            Size = ModalSize.Medium,
+            VerticalPosition = ModalVerticalPosition.Centered,
+            ModalCssClass = "dashboard-modal"
+        };
+
+        await ModalService.ShowAsync(confirmation.Title, dialog, options);
     }
 
-    private async Task ConfirmAsync()
+    private async Task RunAsync(ReviewAction action)
     {
-        if (!CanReview || selectedAction is not ReviewAction action)
+        if (!CanReview)
         {
             return;
         }
@@ -414,7 +391,6 @@
             if (IsCurrent(version, requestedId))
             {
                 busy = false;
-                selectedAction = null;
             }
         }
     }

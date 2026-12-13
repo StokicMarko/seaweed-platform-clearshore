@@ -1,6 +1,7 @@
 @page "/my-requests"
 @using ApiContracts.ChangeRequests
 @using Dashboard.Services.Loading
+@using Dashboard.Services.ChangeRequests
 @using Dashboard.Services.MyRequests
 @inject IMyRequestsReader MyRequestsReader
 @implements IDisposable
@@ -24,7 +25,7 @@
     @if (pageLoader.IsLoading)
     {
         <TableSkeleton Label="Loading your requests..."
-                       Columns="@(["Request no.", "Content", "Type", "Submitted", "Status", ""])" />
+                       Columns="@(["Request no.", "Content", "Change", "Submitted", "Status", ""])" />
     }
     else if (pageLoader.ErrorMessage is not null)
     {
@@ -47,7 +48,7 @@
                         <tr>
                             <th scope="col">Request no.</th>
                             <th scope="col">Content</th>
-                            <th scope="col">Type</th>
+                            <th scope="col">Change</th>
                             <th scope="col">Submitted</th>
                             <th scope="col">Status</th>
                             <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -60,8 +61,8 @@
                             <tr @key="request.Id"
                                 class="@(request.Id == Highlight ? "row-highlight" : null)">
                                 <td>@request.Id</td>
-                                <td>@MyRequestRules.ContentName(request.TargetType)</td>
-                                <td>@request.Type</td>
+                                <td>@RequestLabels.Content(request.TargetType)</td>
+                                <td>@RequestLabels.Change(request.Type)</td>
                                 <td class="text-nowrap text-secondary">@request.CreatedAt.ToString("dd-MM-yyyy HH\\:mm")</td>
                                 <td><StatusBadge Status="@request.Status" /></td>
                                 <td class="actions-cell">
