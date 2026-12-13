@@ -4,7 +4,8 @@
              Icon="DashboardIcons.Trash"
              AriaLabel="@(Disabled ? $"Delete {Label} unavailable" : $"Delete {Label}")"
              Disabled="@Disabled"
-             IconOnly="@IconOnly" />
+             IconOnly="@IconOnly"
+             Tooltip="@Tooltip" />
 
 @code {
     [Parameter]
@@ -18,4 +19,7 @@
 
     [Parameter]
     public bool IconOnly { get; set; }
+
+    [Parameter]
+    public string? Tooltip { get; set; }
 }

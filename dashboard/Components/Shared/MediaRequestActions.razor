@@ -1,56 +1,52 @@
 @using ApiContracts.Media
 @using ApiContracts.ChangeRequests
+@using Dashboard.Services.Users
+@inject ActingUser ActingUser
 
 @if (Requests is null || HasUnknownStatus)
 {
-    @* Unknown status must not be treated as permission to edit. *@
-    <div>
-        <span role="status">Request status unavailable</span>
-
-        <TableActions>
-            <EditButton Text="@EditText" Label="@Title" Disabled="true" />
-            @if (ShowDelete)
-            {
-                <DeleteButton Label="@Title" Disabled="true" />
-            }
-        </TableActions>
-    </div>
+    <TableActions>
+        <EditButton Text="@EditText"
+                    Icon="@EditIcon"
+                    Label="@Title"
+                    Disabled="true"
+                    IconOnly="true"
+                    Tooltip="@UnknownStatusTooltip" />
+        @if (ShowDelete)
+        {
+            <DeleteButton Label="@Title"
+                          Disabled="true"
+                          IconOnly="true"
+                          Tooltip="@UnknownStatusTooltip" />
+        }
+    </TableActions>
+}
+else if (OpenRequests.Count > 0)
+{
+    <TableActions>
+        @foreach (OpenRequestDto request in OpenRequests)
+        {
+            <StatusBadge Status="@(NormalizeOpenStatus(request.Status)!)"
+                         Href="@CorrectionHref(request)"
+                         Tooltip="@BadgeTooltip(request)" />
+        }
+    </TableActions>
 }
 else
 {
-    var openStatuses = GetOpenStatuses();
-
-    @if (openStatuses.Count > 0)
-    {
-        <div>
-            <TableActions>
-                @foreach (string status in openStatuses)
-                {
-                    <StatusBadge Status="@status" />
-                }
-
-                <EditButton Text="@EditText" Label="@Title" Disabled="true" />
-                @if (ShowDelete)
-                {
-                    <DeleteButton Label="@Title" Disabled="true" />
-                }
-            </TableActions>
-
-            <p class="blocking-message">
-                An open request blocks @(ShowDelete ? "Edit and Delete" : EditText).
-            </p>
-        </div>
-    }
-    else
-    {
-        <TableActions>
-            <EditButton Text="@EditText" Href="@(EditHref ?? $"media/{MediaId}/edit")" Label="@Title" />
-            @if (ShowDelete)
-            {
-                <DeleteButton Href="@(DeleteHref ?? $"media/{MediaId}/delete")" Label="@Title" />
-            }
-        </TableActions>
-    }
+    <TableActions>
+        <EditButton Text="@EditText"
+                    Icon="@EditIcon"
+                    Href="@(EditHref ?? $"media/{MediaId}/edit")"
+                    Label="@Title"
+                    IconOnly="true" />
+        @if (ShowDelete)
+        {
+            <DeleteButton Href="@(DeleteHref ?? $"media/{MediaId}/delete")"
+                          Label="@Title"
+                          IconOnly="true" />
+        }
+    </TableActions>
 }
 
 @code {
@@ -70,12 +66,30 @@ else
     public string EditText { get; set; } = "Edit";
 
     [Parameter]
+    public IIconType EditIcon { get; set; } = DashboardIcons.Edit;
+
+    [Parameter]
     public bool ShowDelete { get; set; } = true;
 
-    // Null means the request-status lookup has not succeeded.
-    // A non-null list must include both Pending and Returned requests.
     [Parameter]
     public IReadOnlyList<OpenRequestDto>? Requests { get; set; }
+
+    private string BlockedActions => ShowDelete ? "Edit and Delete" : EditText;
+
+    private string BadgeTooltip(OpenRequestDto request)
+    {
+        if (CorrectionHref(request) is not null)
+        {
+            return "Returned to you for correction. Open the request to correct it.";
+        }
+
+        return NormalizeOpenStatus(request.Status) == "Returned"
+            ? $"Returned to the sender for correction. {BlockedActions} stay blocked until it is resubmitted and reviewed."
+            : $"An open request blocks {BlockedActions} until the Main Admin reviews it.";
+    }
+
+    private string UnknownStatusTooltip =>
+        $"{BlockedActions} unavailable: the request status could not be checked.";
 
     private bool HasUnknownStatus =>
         Requests is not null &&
@@ -83,16 +97,20 @@ else
             request.ItemId == MediaId &&
             NormalizeOpenStatus(request.Status) is null);
 
-    private List<string> GetOpenStatuses()
-    {
-        return Requests!
+    private List<OpenRequestDto> OpenRequests =>
+        Requests!
             .Where(request => request.ItemId == MediaId)
-            .Select(request => NormalizeOpenStatus(request.Status))
-            .Where(status => status is not null)
-            .Select(status => status!)
-            .Distinct()
-            .OrderBy(status => status)
+            .DistinctBy(request => NormalizeOpenStatus(request.Status))
+            .OrderBy(request => NormalizeOpenStatus(request.Status))
             .ToList();
+
+    private string? CorrectionHref(OpenRequestDto request)
+    {
+        bool returnedToCurrentUser =
+            NormalizeOpenStatus(request.Status) == "Returned" &&
+            request.RequestedBy == ActingUser.Current?.Id;
+
+        return returnedToCurrentUser ? $"my-requests/{request.RequestId}" : null;
     }
 
     private static string? NormalizeOpenStatus(string? status)

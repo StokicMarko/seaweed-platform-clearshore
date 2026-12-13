@@ -1,14 +1,18 @@
 <TableAction Text="@Text"
              Href="@Href"
              Color="TablerColor.Primary"
-             Icon="DashboardIcons.Edit"
+             Icon="@Icon"
              AriaLabel="@(Disabled ? $"{Text} {Label} unavailable" : $"{Text} {Label}")"
              Disabled="@Disabled"
-             IconOnly="@IconOnly" />
+             IconOnly="@IconOnly"
+             Tooltip="@Tooltip" />
 
 @code {
     [Parameter]
     public string Text { get; set; } = "Edit";
+
+    [Parameter]
+    public IIconType Icon { get; set; } = DashboardIcons.Edit;
 
     [Parameter]
     public string Href { get; set; } = "";
@@ -21,4 +25,7 @@
 
     [Parameter]
     public bool IconOnly { get; set; }
+
+    [Parameter]
+    public string? Tooltip { get; set; }
 }

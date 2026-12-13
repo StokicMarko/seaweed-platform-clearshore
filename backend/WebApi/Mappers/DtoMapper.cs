@@ -91,6 +91,8 @@ public static class DtoMapper //translator for Tier 2 to Tier 1
     public static OpenRequestDto ToOpenRequestDto(ChangeRequest request) => new()
     {
         ItemId = request.TargetId!.Value,   // never null here: the guard only returns requests that point at an item
+        RequestId = request.Id,
+        RequestedBy = request.RequestedBy,
         Status = request.Status.ToString()
     };
     

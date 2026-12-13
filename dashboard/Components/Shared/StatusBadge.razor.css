@@ -1,0 +1,22 @@
+.status-link {
+    text-decoration: none;
+}
+
+.status-link ::deep .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    transition: filter 0.15s;
+}
+
+.status-link:hover ::deep .badge,
+.status-link:focus-visible ::deep .badge {
+    filter: brightness(0.9);
+}
+
+.status-link ::deep .status-link-icon {
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    stroke-width: 2.5;
+}

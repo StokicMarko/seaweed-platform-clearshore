@@ -5,94 +5,94 @@
 @inject IChangeRequestReviewService ReviewService
 @implements IDisposable
 
-<PageTitle>Pending requests</PageTitle>
+<PageTitle>Review requests</PageTitle>
 
-<main class="pending-requests">
-    <header>
-        <p class="eyebrow">CONTENT OPERATIONS</p>
-        <h1>Pending requests</h1>
-        <p>Change requests waiting for Main Admin review.</p>
-
-        <button type="button"
-                @onclick="LoadAsync"
-                disabled="@loading">
-            @(loading ? "Loading..." : "Refresh")
-        </button>
-    </header>
+<div class="list-page">
+    <PageHeading Pretitle="REVIEW" Title="Review requests">
+        <Actions>
+            <Button OnClick="LoadAsync"
+                    Disabled="@loading"
+                    title="Refresh"
+                    aria-label="Refresh the review list">
+                <Icon IconType="DashboardIcons.Refresh"
+                      CssClass="text-secondary m-0"
+                      Animation="@(loading ? IconAnimation.Rotate : IconAnimation.None)" />
+            </Button>
+        </Actions>
+    </PageHeading>
 
     @if (loading)
     {
-        <p role="status" aria-live="polite">
+        <Alert BackgroundColor="TablerColor.Info" role="status">
             Loading pending requests...
-        </p>
+        </Alert>
     }
     else if (errorMessage is not null)
     {
         <StatusMessage IsError="true"
                        Title="Could not load pending requests.">
-            <p>@errorMessage</p>
+            <p class="mb-0">@errorMessage</p>
         </StatusMessage>
     }
     else if (requests is not null && requests.Count == 0)
     {
         <StatusMessage Title="No pending requests.">
-            <p>There are no change requests waiting for review.</p>
+            <p class="mb-0">There are no change requests waiting for review.</p>
         </StatusMessage>
     }
     else if (requests is not null)
     {
-        <div class="table-container"
-             role="region"
-             aria-label="Pending requests table"
-             tabindex="0">
-            <table>
-                <caption>Change requests waiting for review</caption>
+        <Card class="list-table">
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <caption class="visually-hidden">Change requests waiting for review</caption>
 
-                <thead>
-                    <tr>
-                        <th scope="col">Id</th>
-                        <th scope="col">Target type</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Target id</th>
-                        <th scope="col">Requested by</th>
-                        <th scope="col">Created at</th>
-                        <th scope="col">Status</th>
-                        <th scope="col"><span class="visually-hidden">Actions</span></th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (ChangeRequestDto request in requests)
-                    {
-                        <tr @key="request.Id">
-                            <th scope="row">@request.Id</th>
-                            <td>@request.TargetType</td>
-                            <td>@request.Type</td>
-                            <td>@(request.TargetId?.ToString() ?? "—")</td>
-                            <td>@request.RequestedBy</td>
-
-                            <td>
-                                @request.CreatedAt.ToString(
-                                    "yyyy-MM-dd HH:mm zzz")
-                            </td>
-
-                            <td>
-                                <StatusBadge Status="@request.Status" />
-                            </td>
-
-                            <td>
-                                <TableActions>
-                                    <DetailsButton Href="@($"change-requests/{request.Id}")"
-                                                   Label="@($"request {request.Id}")" />
-                                </TableActions>
-                            </td>
+                    <thead>
+                        <tr>
+                            <th scope="col">Id</th>
+                            <th scope="col">Target type</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Target id</th>
+                            <th scope="col">Requested by</th>
+                            <th scope="col">Created at</th>
+                            <th scope="col">Status</th>
+                            <th scope="col"><span class="visually-hidden">Actions</span></th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+
+                    <tbody>
+                        @foreach (ChangeRequestDto request in requests)
+                        {
+                            <tr @key="request.Id">
+                                <td>@request.Id</td>
+                                <td>@request.TargetType</td>
+                                <td>@request.Type</td>
+                                <td>@(request.TargetId?.ToString() ?? "None")</td>
+                                <td>@request.RequestedBy</td>
+
+                                <td class="text-nowrap text-secondary">
+                                    @request.CreatedAt.ToString("dd-MM-yyyy HH\\:mm")
+                                </td>
+
+                                <td>
+                                    <StatusBadge Status="@request.Status" />
+                                </td>
+
+                                <td class="actions-cell">
+                                    <TableActions>
+                                        <DetailsButton Href="@($"change-requests/{request.Id}")"
+                                                       Label="@($"request {request.Id}")"
+                                                       IconOnly="true" />
+                                    </TableActions>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </Card>
     }
-</main>
+</div>
 
 @code {
     private readonly CancellationTokenSource lifetime = new();

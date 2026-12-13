@@ -11,130 +11,127 @@
 
 <PageTitle>Manage news</PageTitle>
 
-<PageHeading Pretitle="CONTENT OPERATIONS" Title="Manage news">
-    <Actions>
-        <Button Type="ButtonType.Link"
-                LinkTo="news/add"
-                class="me-2">
-            <Icon IconType="DashboardIcons.Plus"
-                  CssClass="text-secondary" />
-            Add news
-        </Button>
+<div class="list-page">
+    <PageHeading Pretitle="CONTENT OPERATIONS" Title="Manage news">
+        <Actions>
+            <Button Type="ButtonType.Link"
+                    LinkTo="news/add"
+                    class="me-2">
+                <Icon IconType="DashboardIcons.Plus"
+                      CssClass="text-secondary" />
+                Add news
+            </Button>
 
-        <Button OnClick="LoadAsync"
-                Disabled="@loading"
-                title="Refresh"
-                aria-label="Refresh the news list">
-            <Icon IconType="DashboardIcons.Refresh"
-                  CssClass="text-secondary m-0"
-                  Animation="@(loading ? IconAnimation.Rotate : IconAnimation.None)" />
-        </Button>
-    </Actions>
-</PageHeading>
+            <Button OnClick="LoadAsync"
+                    Disabled="@loading"
+                    title="Refresh"
+                    aria-label="Refresh the news list">
+                <Icon IconType="DashboardIcons.Refresh"
+                      CssClass="text-secondary m-0"
+                      Animation="@(loading ? IconAnimation.Rotate : IconAnimation.None)" />
+            </Button>
+        </Actions>
+    </PageHeading>
 
-<p>
-    The news published on the website. Changes and deletions
-    are sent to the Main Admin for approval.
-</p>
-
-@if (newsLoader.ErrorMessage is not null)
-{
-    <StatusMessage IsError="true"
-                   Title="The news could not be loaded.">
-        <p class="mb-0">@newsLoader.ErrorMessage</p>
-    </StatusMessage>
-}
-else if (news is null)
-{
-    <Alert BackgroundColor="TablerColor.Info" role="status">
-        Loading the news...
-    </Alert>
-}
-else
-{
-    @if (requestLoader.IsLoading)
-    {
-        <Alert BackgroundColor="TablerColor.Info" role="status">
-            Checking open change requests...
-        </Alert>
-    }
-
-    @if (requestLoader.ErrorMessage is not null)
+    @if (newsLoader.ErrorMessage is not null)
     {
         <StatusMessage IsError="true"
-                       Title="Could not check open change requests.">
-            <p class="mb-0">@requestLoader.ErrorMessage</p>
-            <p class="mb-0">
-                Edit and Delete remain unavailable until
-                the request status can be checked.
-            </p>
+                       Title="The news could not be loaded.">
+            <p class="mb-0">@newsLoader.ErrorMessage</p>
         </StatusMessage>
     }
-
-    @if (news.Count == 0)
+    else if (news is null)
     {
-        <StatusMessage Title="No news published yet.">
-            <p class="mb-0">
-                News appears here once the Main Admin approves it.
-            </p>
-        </StatusMessage>
+        <Alert BackgroundColor="TablerColor.Info" role="status">
+            Loading the news...
+        </Alert>
     }
     else
     {
-        <Card>
-            <div class="table-responsive">
-                <table class="table table-vcenter card-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">News</th>
-                            <th scope="col">Files</th>
-                            <th scope="col">Published</th>
-                            <th scope="col">
-                                <span class="visually-hidden">Actions</span>
-                            </th>
-                        </tr>
-                    </thead>
+        @if (requestLoader.IsLoading)
+        {
+            <Alert BackgroundColor="TablerColor.Info" role="status">
+                Checking open change requests...
+            </Alert>
+        }
 
-                    <tbody>
-                        @foreach (NewsDto item in news)
-                        {
-                            <tr @key="item.Id">
-                                <td class="news-cell">
-                                    <div class="text-truncate">
-                                        <strong>@item.Title.En</strong>
-                                        <span class="text-secondary small ms-1">#@item.Id</span>
-                                    </div>
-                                    <div class="text-truncate text-secondary small">
-                                        <span lang="es">@item.Title.Es</span>
-                                        ·
-                                        <span lang="fr">@item.Title.Fr</span>
-                                    </div>
-                                </td>
+        @if (requestLoader.ErrorMessage is not null)
+        {
+            <StatusMessage IsError="true"
+                           Title="Could not check open change requests.">
+                <p class="mb-0">@requestLoader.ErrorMessage</p>
+                <p class="mb-0">
+                    Edit and Delete remain unavailable until
+                    the request status can be checked.
+                </p>
+            </StatusMessage>
+        }
 
-                                <td class="text-nowrap text-secondary">
-                                    @FilesSummary(item.Files)
-                                </td>
-
-                                <td class="text-nowrap text-secondary">
-                                    @item.PublishedAt.ToString("yyyy-MM-dd")
-                                </td>
-
-                                <td class="actions-cell">
-                                    <MediaRequestActions
-                                        MediaId="@item.Id"
-                                        Title="@item.Title.En"
-                                        Requests="@requestLoader.Data"
-                                        EditHref="@($"news/{item.Id}/edit")"
-                                        DeleteHref="@($"news/{item.Id}/delete")" />
-                                </td>
+        @if (news.Count == 0)
+        {
+            <StatusMessage Title="No news published yet.">
+                <p class="mb-0">
+                    News appears here once the Main Admin approves it.
+                </p>
+            </StatusMessage>
+        }
+        else
+        {
+            <Card class="list-table">
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">News</th>
+                                <th scope="col">Files</th>
+                                <th scope="col">Published</th>
+                                <th scope="col">
+                                    <span class="visually-hidden">Actions</span>
+                                </th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </Card>
+                        </thead>
+
+                        <tbody>
+                            @foreach (NewsDto item in news)
+                            {
+                                <tr @key="item.Id">
+                                    <td class="title-cell">
+                                        <div class="text-truncate">
+                                            <strong>@item.Title.En</strong>
+                                            <span class="text-secondary small ms-1">#@item.Id</span>
+                                        </div>
+                                        <div class="text-truncate text-secondary small">
+                                            <span lang="es">@item.Title.Es</span>
+                                            ·
+                                            <span lang="fr">@item.Title.Fr</span>
+                                        </div>
+                                    </td>
+
+                                    <td class="text-nowrap text-secondary">
+                                        @FilesSummary(item.Files)
+                                    </td>
+
+                                    <td class="text-nowrap text-secondary">
+                                        @item.PublishedAt.ToString("dd-MM-yyyy")
+                                    </td>
+
+                                    <td class="actions-cell">
+                                        <MediaRequestActions
+                                            MediaId="@item.Id"
+                                            Title="@item.Title.En"
+                                            Requests="@requestLoader.Data"
+                                            EditHref="@($"news/{item.Id}/edit")"
+                                            DeleteHref="@($"news/{item.Id}/delete")" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </Card>
+        }
     }
-}
+</div>
 
 @code {
     private readonly PageLoader<List<NewsDto>> newsLoader = new();
