@@ -3,78 +3,46 @@
 
 @if (Requests is null || HasUnknownStatus)
 {
-    <div>
-        @if (!IconOnly)
+    <TableActions>
+        <EditButton Text="@EditText"
+                    Icon="@EditIcon"
+                    Label="@Title"
+                    Disabled="true"
+                    IconOnly="true"
+                    Tooltip="@UnknownStatusTooltip" />
+        @if (ShowDelete)
         {
-            <span role="status">Request status unavailable</span>
+            <DeleteButton Label="@Title"
+                          Disabled="true"
+                          IconOnly="true"
+                          Tooltip="@UnknownStatusTooltip" />
         }
-
-        <TableActions>
-            <EditButton Text="@EditText"
-                        Label="@Title"
-                        Disabled="true"
-                        IconOnly="@IconOnly"
-                        Tooltip="@(IconOnly ? UnknownStatusTooltip : null)" />
-            @if (ShowDelete)
-            {
-                <DeleteButton Label="@Title"
-                              Disabled="true"
-                              IconOnly="@IconOnly"
-                              Tooltip="@(IconOnly ? UnknownStatusTooltip : null)" />
-            }
-        </TableActions>
-    </div>
+    </TableActions>
+}
+else if (OpenStatuses.Count > 0)
+{
+    <TableActions>
+        @foreach (string status in OpenStatuses)
+        {
+            <StatusBadge Status="@status" Tooltip="@BlockedTooltip" />
+        }
+    </TableActions>
 }
 else
 {
-    var openStatuses = GetOpenStatuses();
-
-    @if (openStatuses.Count > 0)
-    {
-        <div>
-            <TableActions>
-                @foreach (string status in openStatuses)
-                {
-                    <StatusBadge Status="@status" Tooltip="@BlockedTooltip" />
-                }
-
-                <EditButton Text="@EditText"
-                            Label="@Title"
-                            Disabled="true"
-                            IconOnly="@IconOnly"
-                            Tooltip="@(IconOnly ? BlockedTooltip : null)" />
-                @if (ShowDelete)
-                {
-                    <DeleteButton Label="@Title"
-                                  Disabled="true"
-                                  IconOnly="@IconOnly"
-                                  Tooltip="@(IconOnly ? BlockedTooltip : null)" />
-                }
-            </TableActions>
-
-            @if (!IconOnly)
-            {
-                <p class="blocking-message">
-                    An open request blocks @BlockedActions.
-                </p>
-            }
-        </div>
-    }
-    else
-    {
-        <TableActions>
-            <EditButton Text="@EditText"
-                        Href="@(EditHref ?? $"media/{MediaId}/edit")"
-                        Label="@Title"
-                        IconOnly="@IconOnly" />
-            @if (ShowDelete)
-            {
-                <DeleteButton Href="@(DeleteHref ?? $"media/{MediaId}/delete")"
-                              Label="@Title"
-                              IconOnly="@IconOnly" />
-            }
-        </TableActions>
-    }
+    <TableActions>
+        <EditButton Text="@EditText"
+                    Icon="@EditIcon"
+                    Href="@(EditHref ?? $"media/{MediaId}/edit")"
+                    Label="@Title"
+                    IconOnly="true" />
+        @if (ShowDelete)
+        {
+            <DeleteButton Href="@(DeleteHref ?? $"media/{MediaId}/delete")"
+                          Label="@Title"
+                          IconOnly="true" />
+        }
+    </TableActions>
 }
 
 @code {
@@ -94,10 +62,10 @@ else
     public string EditText { get; set; } = "Edit";
 
     [Parameter]
-    public bool ShowDelete { get; set; } = true;
+    public IIconType EditIcon { get; set; } = DashboardIcons.Edit;
 
     [Parameter]
-    public bool IconOnly { get; set; }
+    public bool ShowDelete { get; set; } = true;
 
     [Parameter]
     public IReadOnlyList<OpenRequestDto>? Requests { get; set; }
@@ -116,9 +84,8 @@ else
             request.ItemId == MediaId &&
             NormalizeOpenStatus(request.Status) is null);
 
-    private List<string> GetOpenStatuses()
-    {
-        return Requests!
+    private List<string> OpenStatuses =>
+        Requests!
             .Where(request => request.ItemId == MediaId)
             .Select(request => NormalizeOpenStatus(request.Status))
             .Where(status => status is not null)
@@ -126,7 +93,6 @@ else
             .Distinct()
             .OrderBy(status => status)
             .ToList();
-    }
 
     private static string? NormalizeOpenStatus(string? status)
     {

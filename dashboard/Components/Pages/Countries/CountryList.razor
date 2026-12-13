@@ -25,11 +25,6 @@
         </Actions>
     </PageHeading>
 
-    <p>
-        Every country of the reference map. A country is on the map when it has
-        kilometers of mesh or devices. Changes are sent to the Main Admin for approval.
-    </p>
-
     @if (countryLoader.ErrorMessage is not null)
     {
         <StatusMessage IsError="true"
@@ -126,12 +121,13 @@
                                         }
                                     </td>
 
-                                    <td class="text-end">
+                                    <td class="actions-cell">
                                         <MediaRequestActions
                                             MediaId="@country.Id"
                                             Title="@country.Name.En"
                                             Requests="@requestLoader.Data"
                                             EditText="@(country.IsOnMap ? "Edit" : "Add to map")"
+                                            EditIcon="@(country.IsOnMap ? DashboardIcons.Edit : DashboardIcons.Plus)"
                                             EditHref="@($"countries/{country.Id}/edit")"
                                             ShowDelete="false" />
                                     </td>

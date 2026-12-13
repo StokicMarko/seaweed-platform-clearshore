@@ -21,8 +21,6 @@
         </Actions>
     </PageHeading>
 
-    <p>Change requests waiting for Main Admin review.</p>
-
     @if (loading)
     {
         <Alert BackgroundColor="TablerColor.Info" role="status">
@@ -80,10 +78,11 @@
                                     <StatusBadge Status="@request.Status" />
                                 </td>
 
-                                <td class="text-end">
+                                <td class="actions-cell">
                                     <TableActions>
                                         <DetailsButton Href="@($"change-requests/{request.Id}")"
-                                                       Label="@($"request {request.Id}")" />
+                                                       Label="@($"request {request.Id}")"
+                                                       IconOnly="true" />
                                     </TableActions>
                                 </td>
                             </tr>

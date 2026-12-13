@@ -33,11 +33,6 @@
         </Actions>
     </PageHeading>
 
-    <p>
-        The media published on the website. Changes and deletions
-        are sent to the Main Admin for approval.
-    </p>
-
     @if (mediaLoader.ErrorMessage is not null)
     {
         <StatusMessage IsError="true"
@@ -101,7 +96,7 @@
                             @foreach (MediaDto item in media)
                             {
                                 <tr @key="item.Id">
-                                    <td class="media-cell">
+                                    <td class="title-cell">
                                         <div class="text-truncate">
                                             <strong>@item.Title.En</strong>
                                             <span class="text-secondary small ms-1">#@item.Id</span>
@@ -141,8 +136,7 @@
                                         <MediaRequestActions
                                             MediaId="@item.Id"
                                             Title="@item.Title.En"
-                                            Requests="@requestLoader.Data"
-                                            IconOnly="true" />
+                                            Requests="@requestLoader.Data" />
                                     </td>
                                 </tr>
                             }

@@ -21,8 +21,6 @@
         </Actions>
     </PageHeading>
 
-    <p>Your change requests that are waiting for review or were returned to you for correction. Open a request to see its details.</p>
-
     @if (pageLoader.IsLoading)
     {
         <Alert BackgroundColor="TablerColor.Info" role="status">Loading your requests...</Alert>
@@ -64,16 +62,18 @@
                                 <td>@request.TargetType</td>
                                 <td>@request.Type</td>
                                 <td>@(request.TargetId?.ToString() ?? "New")</td>
-                                <td>@request.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="text-nowrap text-secondary">@request.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
                                 <td><StatusBadge Status="@request.Status" /></td>
-                                <td class="text-end">
+                                <td class="actions-cell">
                                     <TableActions>
                                         <DetailsButton Href="@($"my-requests/{request.Id}")"
-                                                       Label="@($"request {request.Id}")" />
+                                                       Label="@($"request {request.Id}")"
+                                                       IconOnly="true" />
                                         @if (MyRequestRules.CanEdit(request))
                                         {
                                             <EditButton Href="@MyRequestRules.EditHref(request)"
-                                                        Label="@($"request {request.Id}")" />
+                                                        Label="@($"request {request.Id}")"
+                                                        IconOnly="true" />
                                         }
                                     </TableActions>
                                 </td>

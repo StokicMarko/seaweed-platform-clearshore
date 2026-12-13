@@ -33,11 +33,6 @@
         </Actions>
     </PageHeading>
 
-    <p>
-        The news published on the website. Changes and deletions
-        are sent to the Main Admin for approval.
-    </p>
-
     @if (newsLoader.ErrorMessage is not null)
     {
         <StatusMessage IsError="true"
@@ -100,7 +95,7 @@
                             @foreach (NewsDto item in news)
                             {
                                 <tr @key="item.Id">
-                                    <td class="news-cell">
+                                    <td class="title-cell">
                                         <div class="text-truncate">
                                             <strong>@item.Title.En</strong>
                                             <span class="text-secondary small ms-1">#@item.Id</span>
@@ -125,7 +120,6 @@
                                             MediaId="@item.Id"
                                             Title="@item.Title.En"
                                             Requests="@requestLoader.Data"
-                                            IconOnly="true"
                                             EditHref="@($"news/{item.Id}/edit")"
                                             DeleteHref="@($"news/{item.Id}/delete")" />
                                     </td>
