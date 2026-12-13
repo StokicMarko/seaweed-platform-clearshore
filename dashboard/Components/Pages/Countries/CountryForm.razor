@@ -11,6 +11,7 @@
                        Label="Kilometers of mesh (required)"
                        Type="number"
                        InputMode="decimal"
+                       Min="0"
                        @bind-Value="Data.KilometersOfMesh"
                        Error="@ErrorFor("kilometers")" />
 
@@ -18,6 +19,7 @@
                        Label="Number of devices (required)"
                        Type="number"
                        InputMode="numeric"
+                       Min="0"
                        @bind-Value="Data.NumberOfDevices"
                        Error="@ErrorFor("devices")" />
 
