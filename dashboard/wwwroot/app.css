@@ -42,6 +42,19 @@ body {
     margin: 0;
     padding: 0;
 }
+.sidebar-logo {
+    display: block;
+    width: calc(100% - 2rem);
+    margin: 1rem 1rem 0.75rem;
+}
+
+[data-bs-theme="dark"] .sidebar-logo {
+    padding: 0.5rem;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 8px;
+    background: #fff;
+}
+
 .page-heading {
     position: sticky;
     top: 0;
