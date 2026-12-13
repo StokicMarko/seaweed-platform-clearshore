@@ -1,0 +1,28 @@
+<NavbarMenuItem Href="@Href" Text="@Text">
+    <MenuItemIcon>
+        @if (ShowTooltip)
+        {
+            <Tooltip Text="@Text" Placement="Placement.Right" Positioning="Positioning.Absolute">
+                <Icon IconType="Icon" />
+            </Tooltip>
+        }
+        else
+        {
+            <Icon IconType="Icon" />
+        }
+    </MenuItemIcon>
+</NavbarMenuItem>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public IIconType Icon { get; set; } = null!;
+
+    [Parameter]
+    public bool ShowTooltip { get; set; }
+}

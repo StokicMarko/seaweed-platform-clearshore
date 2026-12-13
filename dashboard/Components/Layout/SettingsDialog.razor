@@ -1,0 +1,98 @@
+@using ApiContracts.Users
+
+<div class="settings-row">
+    <div>
+        <div class="settings-label">User</div>
+        <div class="form-hint">Who you are acting as.</div>
+    </div>
+    <div class="settings-select">
+        <Select TItem="UserDto"
+                TValue="int"
+                Items="Users"
+                SelectedValue="CurrentUserId"
+                SelectedValueChanged="ChangeUserAsync"
+                TextExpression="user => user.Name"
+                ConvertExpression="user => user.Id" />
+    </div>
+</div>
+
+<div class="settings-row">
+    <div>
+        <div class="settings-label">Sidebar</div>
+        <div class="form-hint">@Hint(foldOptions, Fold)</div>
+    </div>
+    <SegmentedControl TValue="NavbarFold"
+                      Options="foldOptions"
+                      Value="Fold"
+                      ValueChanged="ChangeFoldAsync"
+                      Label="Sidebar" />
+</div>
+
+<div class="settings-row">
+    <div>
+        <div class="settings-label">Avatar</div>
+        <div class="form-hint">@Hint(avatarOptions, AvatarStyle)</div>
+    </div>
+    <SegmentedControl TValue="AvatarStyle"
+                      Options="avatarOptions"
+                      Value="AvatarStyle"
+                      ValueChanged="ChangeAvatarStyleAsync"
+                      Label="Avatar" />
+</div>
+
+@code {
+    [Parameter]
+    public List<UserDto> Users { get; set; } = [];
+
+    [Parameter]
+    public int CurrentUserId { get; set; }
+
+    [Parameter]
+    public EventCallback<int> CurrentUserIdChanged { get; set; }
+
+    [Parameter]
+    public NavbarFold Fold { get; set; }
+
+    [Parameter]
+    public EventCallback<NavbarFold> FoldChanged { get; set; }
+
+    [Parameter]
+    public AvatarStyle AvatarStyle { get; set; }
+
+    [Parameter]
+    public EventCallback<AvatarStyle> AvatarStyleChanged { get; set; }
+
+    private readonly List<SegmentedOption<NavbarFold>> foldOptions =
+    [
+        new(NavbarFold.None, "Expanded", "Full sidebar with icons and names."),
+        new(NavbarFold.Folded, "Collapsed", "Icons only. Hover an icon to see its name."),
+        new(NavbarFold.FoldedHover, "Expand on hover", "Icons only. The sidebar opens while you hover it.")
+    ];
+
+    private readonly List<SegmentedOption<AvatarStyle>> avatarOptions =
+    [
+        new(AvatarStyle.Icon, "Icon", "A shield for the main admin, a person for staff."),
+        new(AvatarStyle.Initials, "Initials", "The first letters of the user's name.")
+    ];
+
+    private async Task ChangeUserAsync(int userId)
+    {
+        CurrentUserId = userId;
+        await CurrentUserIdChanged.InvokeAsync(userId);
+    }
+
+    private async Task ChangeFoldAsync(NavbarFold fold)
+    {
+        Fold = fold;
+        await FoldChanged.InvokeAsync(fold);
+    }
+
+    private async Task ChangeAvatarStyleAsync(AvatarStyle style)
+    {
+        AvatarStyle = style;
+        await AvatarStyleChanged.InvokeAsync(style);
+    }
+
+    private static string Hint<T>(List<SegmentedOption<T>> options, T value) =>
+        options.First(option => Equals(option.Value, value)).Hint;
+}

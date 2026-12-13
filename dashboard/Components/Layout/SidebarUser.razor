@@ -1,0 +1,44 @@
+@using ApiContracts.Users
+
+@if (User is not null)
+{
+    <button type="button"
+            class="sidebar-user"
+            aria-label="Open settings"
+            @onclick="OnClick">
+        @if (ShowTooltip)
+        {
+            <Tooltip Text="@User.Name" Placement="Placement.Right" Positioning="Positioning.Absolute">
+                <UserAvatar User="User" Style="AvatarStyle" />
+            </Tooltip>
+        }
+        else
+        {
+            <UserAvatar User="User" Style="AvatarStyle" />
+        }
+        <span class="nav-link-title sidebar-user-text">
+            <span class="sidebar-user-name">@User.Name</span>
+            <span class="sidebar-user-role">@RoleName(User)</span>
+        </span>
+        <span class="nav-link-title sidebar-user-selector">
+            <Icon IconType="DashboardIcons.Selector" Size="16" />
+        </span>
+    </button>
+}
+
+@code {
+    [Parameter]
+    public UserDto? User { get; set; }
+
+    [Parameter]
+    public AvatarStyle AvatarStyle { get; set; } = AvatarStyle.Icon;
+
+    [Parameter]
+    public bool ShowTooltip { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    private static string RoleName(UserDto user) =>
+        user.Role == "MainAdmin" ? "Main Admin" : "Staff";
+}

@@ -2,41 +2,53 @@
 @using Dashboard.Services.Users
 @implements IDisposable
 @inject ActingUser ActingUser
+@inject IJSRuntime JS
+@inject TabBlazor.Services.IModalService ModalService
 
 <div class="page">
 
-    <Navbar Direction="NavbarDirection.Vertical" NavLinkMatch="NavLinkMatch.All">
+    <Navbar Direction="NavbarDirection.Vertical"
+            NavLinkMatch="NavLinkMatch.All"
+            Fold="sidebarFold">
         <ChildContent>
-            <img src="images/DesmiSeaweedImage.jpg"
-                 alt="Seaweed by DESMI"
-                 class="sidebar-logo" />
-            <h2 class="h3 mb-3 px-3">Admin dashboard</h2>
+            <div class="sidebar-logo-area">
+                <img src="images/DesmiSeaweedImage.jpg"
+                     alt="Seaweed by DESMI"
+                     class="sidebar-logo" />
+            </div>
 
             <NavbarMenu>
-                <li class="nav-item mt-3 text-secondary small">REVIEW</li>
+                <li class="nav-section-title">Review</li>
                 @if (ActingUser.IsMainAdmin)
                 {
-                    <NavbarMenuItem Href="change-requests" Text="Review requests" />
+                    <SidebarLink Href="change-requests" Text="Review requests"
+                                 Icon="DashboardIcons.ClipboardCheck" ShowTooltip="ShowTooltips" />
                 }
-                <NavbarMenuItem Href="my-requests" Text="My requests" />
+                <SidebarLink Href="my-requests" Text="My requests"
+                             Icon="DashboardIcons.FileText" ShowTooltip="ShowTooltips" />
 
-                <li class="nav-item mt-3 text-secondary small">NEWS</li>
-                <NavbarMenuItem Href="news" Text="Manage news" />
+                <li class="nav-section-title">News</li>
+                <SidebarLink Href="news" Text="Manage news"
+                             Icon="DashboardIcons.News" ShowTooltip="ShowTooltips" />
 
-                <li class="nav-item mt-3 text-secondary small">MEDIA</li>
-                <NavbarMenuItem Href="media" Text="Manage media" />
+                <li class="nav-section-title">Media</li>
+                <SidebarLink Href="media" Text="Manage media"
+                             Icon="DashboardIcons.Photo" ShowTooltip="ShowTooltips" />
 
-                <li class="nav-item mt-3 text-secondary small">COUNTRY &amp; TOTALS</li>
-                <NavbarMenuItem Href="countries" Text="Manage countries" />
-                <NavbarMenuItem Href="reference" Text="Adjust totals" />
+                <li class="nav-section-title">Country &amp; totals</li>
+                <SidebarLink Href="countries" Text="Manage countries"
+                             Icon="DashboardIcons.Map" ShowTooltip="ShowTooltips" />
+                <SidebarLink Href="reference" Text="Adjust totals"
+                             Icon="DashboardIcons.PlusMinus" ShowTooltip="ShowTooltips" />
 
             </NavbarMenu>
         </ChildContent>
 
         <Footer>
-            <UserSwitch Users="ActingUser.Users"
-                        Current="ActingUser.Current"
-                        OnSwitch="ActingUser.SwitchTo" />
+            <SidebarUser User="ActingUser.Current"
+                         AvatarStyle="avatarStyle"
+                         ShowTooltip="ShowTooltips"
+                         OnClick="OpenSettingsAsync" />
         </Footer>
     </Navbar>
 
@@ -54,6 +66,7 @@
 </div>
 
 <ToastContainer />
+<ModalContainer />
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
@@ -62,6 +75,70 @@
 </div>
 
 @code {
+    private const string FoldKey = "sidebar-fold";
+    private const string AvatarStyleKey = "sidebar-avatar-style";
+
+    private NavbarFold sidebarFold = NavbarFold.None;
+    private AvatarStyle avatarStyle = AvatarStyle.Icon;
+
+    private bool ShowTooltips => sidebarFold == NavbarFold.Folded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        string? savedFold = await JS.InvokeAsync<string?>("localStorage.getItem", FoldKey);
+        string? savedAvatarStyle = await JS.InvokeAsync<string?>("localStorage.getItem", AvatarStyleKey);
+
+        if (Enum.TryParse(savedFold, out NavbarFold fold))
+        {
+            sidebarFold = fold;
+        }
+
+        if (Enum.TryParse(savedAvatarStyle, out AvatarStyle style))
+        {
+            avatarStyle = style;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task ChangeFoldAsync(NavbarFold fold)
+    {
+        sidebarFold = fold;
+        await JS.InvokeVoidAsync("localStorage.setItem", FoldKey, fold.ToString());
+    }
+
+    private async Task OpenSettingsAsync()
+    {
+        RenderComponent<SettingsDialog> dialog = new RenderComponent<SettingsDialog>()
+            .Set(d => d.Users, ActingUser.Users)
+            .Set(d => d.CurrentUserId, ActingUser.Current?.Id ?? 0)
+            .Set(d => d.CurrentUserIdChanged, EventCallback.Factory.Create<int>(this, ActingUser.SwitchTo))
+            .Set(d => d.Fold, sidebarFold)
+            .Set(d => d.FoldChanged, EventCallback.Factory.Create<NavbarFold>(this, ChangeFoldAsync))
+            .Set(d => d.AvatarStyle, avatarStyle)
+            .Set(d => d.AvatarStyleChanged, EventCallback.Factory.Create<AvatarStyle>(this, ChangeAvatarStyleAsync));
+
+        ModalOptions options = new()
+        {
+            Size = ModalSize.Medium,
+            VerticalPosition = ModalVerticalPosition.Centered,
+            ModalCssClass = "settings-modal"
+        };
+
+        await ModalService.ShowAsync("Settings", dialog, options);
+    }
+
+    private async Task ChangeAvatarStyleAsync(AvatarStyle style)
+    {
+        avatarStyle = style;
+        await JS.InvokeVoidAsync("localStorage.setItem", AvatarStyleKey, style.ToString());
+    }
+
     protected override async Task OnInitializedAsync()
     {
         ActingUser.Changed += OnActingUserChanged;

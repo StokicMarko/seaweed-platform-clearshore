@@ -1,0 +1,41 @@
+@typeparam TValue
+
+<div class="nav nav-segmented segmented-control"
+     role="radiogroup"
+     aria-label="@Label"
+     style="--segment-count: @Options.Count; --segment-index: @SelectedIndex">
+    <span class="segmented-control-indicator"></span>
+    @foreach (SegmentedOption<TValue> option in Options)
+    {
+        bool selected = Equals(option.Value, Value);
+        <button type="button"
+                role="radio"
+                aria-checked="@(selected ? "true" : "false")"
+                class="nav-link @(selected ? "active" : "")"
+                @onclick="() => SelectAsync(option.Value)">
+            @option.Label
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public List<SegmentedOption<TValue>> Options { get; set; } = [];
+
+    [Parameter]
+    public TValue? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<TValue> ValueChanged { get; set; }
+
+    [Parameter]
+    public string? Label { get; set; }
+
+    private int SelectedIndex => Math.Max(0, Options.FindIndex(option => Equals(option.Value, Value)));
+
+    private async Task SelectAsync(TValue value)
+    {
+        Value = value;
+        await ValueChanged.InvokeAsync(value);
+    }
+}
