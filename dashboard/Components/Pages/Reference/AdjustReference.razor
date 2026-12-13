@@ -33,7 +33,11 @@
         }
         else if (totalLoader.Data is null)
         {
-            <Alert BackgroundColor="TablerColor.Info" role="status">Loading the total...</Alert>
+            <span class="visually-hidden" role="status">Loading the total...</span>
+            <div class="placeholder-glow" aria-hidden="true">
+                <span class="placeholder col-5 mb-2"></span>
+                <span class="placeholder col-4"></span>
+            </div>
         }
         else
         {

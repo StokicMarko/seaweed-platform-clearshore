@@ -21,9 +21,7 @@
 
 @if (loading)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">
-        Loading the request and form options...
-    </Alert>
+    <FormSkeleton Label="Loading the request and form options..." />
 }
 else if (pageLoader.ErrorMessage is not null)
 {

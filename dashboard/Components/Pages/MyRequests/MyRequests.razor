@@ -23,7 +23,8 @@
 
     @if (pageLoader.IsLoading)
     {
-        <Alert BackgroundColor="TablerColor.Info" role="status">Loading your requests...</Alert>
+        <TableSkeleton Label="Loading your requests..."
+                       Columns="@(["Request no.", "Content", "Type", "Submitted", "Status", ""])" />
     }
     else if (pageLoader.ErrorMessage is not null)
     {

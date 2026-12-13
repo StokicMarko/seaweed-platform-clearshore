@@ -21,56 +21,58 @@
 
 @if (loading)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">Getting the form ready...</Alert>
+    <FormSkeleton Label="Getting the form ready..." />
 }
+else
+{
+    <Card>
+        <CardHeader>
+            <CardTitle>News item</CardTitle>
+        </CardHeader>
+        <CardBody>
 
-<Card>
-    <CardHeader>
-        <CardTitle>News item</CardTitle>
-    </CardHeader>
-    <CardBody>
+            @if (optionsErrors.Count > 0)
+            {
+                <StatusMessage IsError="true"
+                               Title="The form options could not be loaded."
+                               Errors="@optionsErrors">
+                    <ActionButton Icon="DashboardIcons.Refresh" OnClick="LoadRulesAsync"
+                                  Disabled="@(loading || uploading || savedRequest is not null)">
+                        Try again
+                    </ActionButton>
+                </StatusMessage>
+            }
 
-        @if (optionsErrors.Count > 0)
-        {
-            <StatusMessage IsError="true"
-                           Title="The form options could not be loaded."
-                           Errors="@optionsErrors">
-                <ActionButton Icon="DashboardIcons.Refresh" OnClick="LoadRulesAsync"
-                              Disabled="@(loading || uploading || savedRequest is not null)">
-                    Try again
-                </ActionButton>
-            </StatusMessage>
-        }
+            <form @onsubmit="SubmitAsync"
+                  @onsubmit:preventDefault
+                  novalidate>
 
-        <form @onsubmit="SubmitAsync"
-              @onsubmit:preventDefault
-              novalidate>
+                <NewsForm Data="@formData"
+                          FieldErrors="@fieldErrors"
+                          Rules="@rules"
+                          MaxFiles="MaxFiles"
+                          Busy="@(uploading || savedRequest is not null)"
+                          FilesChanged="OnFilesChanged" />
 
-            <NewsForm Data="@formData"
-                      FieldErrors="@fieldErrors"
-                      Rules="@rules"
-                      MaxFiles="MaxFiles"
-                      Busy="@(uploading || savedRequest is not null)"
-                      FilesChanged="OnFilesChanged" />
+                <div class="mt-4">
+                    @if (uploading)
+                    {
+                        <p role="status" aria-live="polite">
+                            Uploading and submitting your change request.
+                            Please wait...
+                        </p>
+                    }
 
-            <div class="mt-4">
-                @if (uploading)
-                {
-                    <p role="status" aria-live="polite">
-                        Uploading and submitting your change request.
-                        Please wait...
-                    </p>
-                }
+                    <ActionButton Type="submit"
+                                  Disabled="@(uploading || loading || savedRequest is not null)">
+                        Submit
+                    </ActionButton>
+                </div>
 
-                <ActionButton Type="submit"
-                              Disabled="@(uploading || loading || savedRequest is not null)">
-                    Submit
-                </ActionButton>
-            </div>
-
-        </form>
-    </CardBody>
-</Card>
+            </form>
+        </CardBody>
+    </Card>
+}
 
 @code {
     private const int MaxFiles = 5;

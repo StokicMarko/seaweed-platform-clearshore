@@ -32,21 +32,13 @@
             <p class="mb-0">@countryLoader.ErrorMessage</p>
         </StatusMessage>
     }
-    else if (countries is null)
+    else if (countries is null || loading)
     {
-        <Alert BackgroundColor="TablerColor.Info" role="status">
-            Loading the countries...
-        </Alert>
+        <TableSkeleton Label="Loading the countries..."
+                       Columns="@(["Country", "On the map", "Kilometers of mesh", "Devices", "Photo", ""])" />
     }
     else
     {
-        @if (requestLoader.IsLoading)
-        {
-            <Alert BackgroundColor="TablerColor.Info" role="status">
-                Checking open change requests...
-            </Alert>
-        }
-
         @if (requestLoader.ErrorMessage is not null)
         {
             <StatusMessage IsError="true"

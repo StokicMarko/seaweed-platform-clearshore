@@ -40,21 +40,13 @@
             <p class="mb-0">@mediaLoader.ErrorMessage</p>
         </StatusMessage>
     }
-    else if (media is null)
+    else if (media is null || loading)
     {
-        <Alert BackgroundColor="TablerColor.Info" role="status">
-            Loading the media...
-        </Alert>
+        <TableSkeleton Label="Loading the media..."
+                       Columns="@(["Media", "Type", "Technologies", "Published", ""])" />
     }
     else
     {
-        @if (requestLoader.IsLoading)
-        {
-            <Alert BackgroundColor="TablerColor.Info" role="status">
-                Checking open change requests...
-            </Alert>
-        }
-
         @if (requestLoader.ErrorMessage is not null)
         {
             <StatusMessage IsError="true"

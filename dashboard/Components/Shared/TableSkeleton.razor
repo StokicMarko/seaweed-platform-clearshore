@@ -1,0 +1,39 @@
+<Card class="list-table">
+    <span class="visually-hidden" role="status">@Label</span>
+
+    <div class="table-responsive" aria-hidden="true">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    @foreach (string column in Columns)
+                    {
+                        <th scope="col">@column</th>
+                    }
+                </tr>
+            </thead>
+
+            <tbody class="placeholder-glow">
+                @for (int row = 0; row < Rows; row++)
+                {
+                    <tr>
+                        @foreach (string column in Columns)
+                        {
+                            <td><span class="placeholder col-8"></span></td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</Card>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Columns { get; set; } = Array.Empty<string>();
+
+    [Parameter]
+    public int Rows { get; set; } = 5;
+}

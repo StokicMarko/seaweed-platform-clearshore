@@ -15,7 +15,7 @@
 
 @if (pageLoader.IsLoading)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">Loading the request...</Alert>
+    <FormSkeleton Label="Loading the request..." />
 }
 else if (pageLoader.ErrorMessage is not null)
 {

@@ -177,3 +177,9 @@ body {
 .row-highlight > td {
     animation: row-highlight-pulse 1.2s ease-in-out 3;
 }
+
+.form-skeleton-input {
+    display: block;
+    min-height: 2.25rem;
+    border-radius: var(--tblr-border-radius);
+}

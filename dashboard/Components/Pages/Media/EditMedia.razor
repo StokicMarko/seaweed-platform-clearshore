@@ -27,9 +27,7 @@
 
 @if (loading)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">
-        Checking availability and loading the media...
-    </Alert>
+    <FormSkeleton Label="Checking availability and loading the media..." />
 }
 else if (pageLoader.IsBlocked)
 {

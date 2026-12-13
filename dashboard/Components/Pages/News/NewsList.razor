@@ -40,21 +40,13 @@
             <p class="mb-0">@newsLoader.ErrorMessage</p>
         </StatusMessage>
     }
-    else if (news is null)
+    else if (news is null || loading)
     {
-        <Alert BackgroundColor="TablerColor.Info" role="status">
-            Loading the news...
-        </Alert>
+        <TableSkeleton Label="Loading the news..."
+                       Columns="@(["News", "Files", "Published", ""])" />
     }
     else
     {
-        @if (requestLoader.IsLoading)
-        {
-            <Alert BackgroundColor="TablerColor.Info" role="status">
-                Checking open change requests...
-            </Alert>
-        }
-
         @if (requestLoader.ErrorMessage is not null)
         {
             <StatusMessage IsError="true"

@@ -1,0 +1,23 @@
+<Card>
+    <span class="visually-hidden" role="status">@Label</span>
+
+    <CardBody>
+        <div class="placeholder-glow" aria-hidden="true">
+            @for (int field = 0; field < Fields; field++)
+            {
+                <div class="mb-3">
+                    <span class="placeholder col-3 mb-2"></span>
+                    <span class="placeholder col-12 form-skeleton-input"></span>
+                </div>
+            }
+        </div>
+    </CardBody>
+</Card>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public int Fields { get; set; } = 4;
+}

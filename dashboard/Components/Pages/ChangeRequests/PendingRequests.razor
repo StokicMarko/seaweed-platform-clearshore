@@ -23,9 +23,8 @@
 
     @if (loading)
     {
-        <Alert BackgroundColor="TablerColor.Info" role="status">
-            Loading pending requests...
-        </Alert>
+        <TableSkeleton Label="Loading pending requests..."
+                       Columns="@(["Id", "Target type", "Type", "Target id", "Requested by", "Created at", "Status", ""])" />
     }
     else if (errorMessage is not null)
     {

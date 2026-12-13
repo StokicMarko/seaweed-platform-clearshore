@@ -21,9 +21,7 @@
 
 @if (loading)
 {
-    <Alert BackgroundColor="TablerColor.Info" role="status">
-        Checking availability and loading the country...
-    </Alert>
+    <FormSkeleton Label="Checking availability and loading the country..." />
 }
 else if (pageLoader.IsBlocked)
 {
