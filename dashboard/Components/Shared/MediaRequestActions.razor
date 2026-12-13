@@ -1,5 +1,7 @@
 @using ApiContracts.Media
 @using ApiContracts.ChangeRequests
+@using Dashboard.Services.Users
+@inject ActingUser ActingUser
 
 @if (Requests is null || HasUnknownStatus)
 {
@@ -19,12 +21,14 @@
         }
     </TableActions>
 }
-else if (OpenStatuses.Count > 0)
+else if (OpenRequests.Count > 0)
 {
     <TableActions>
-        @foreach (string status in OpenStatuses)
+        @foreach (OpenRequestDto request in OpenRequests)
         {
-            <StatusBadge Status="@status" Tooltip="@BlockedTooltip" />
+            <StatusBadge Status="@(NormalizeOpenStatus(request.Status)!)"
+                         Href="@CorrectionHref(request)"
+                         Tooltip="@BadgeTooltip(request)" />
         }
     </TableActions>
 }
@@ -72,8 +76,17 @@ else
 
     private string BlockedActions => ShowDelete ? "Edit and Delete" : EditText;
 
-    private string BlockedTooltip =>
-        $"An open request blocks {BlockedActions} until the Main Admin reviews it.";
+    private string BadgeTooltip(OpenRequestDto request)
+    {
+        if (CorrectionHref(request) is not null)
+        {
+            return "Returned to you for correction. Open the request to correct it.";
+        }
+
+        return NormalizeOpenStatus(request.Status) == "Returned"
+            ? $"Returned to the sender for correction. {BlockedActions} stay blocked until it is resubmitted and reviewed."
+            : $"An open request blocks {BlockedActions} until the Main Admin reviews it.";
+    }
 
     private string UnknownStatusTooltip =>
         $"{BlockedActions} unavailable: the request status could not be checked.";
@@ -84,15 +97,21 @@ else
             request.ItemId == MediaId &&
             NormalizeOpenStatus(request.Status) is null);
 
-    private List<string> OpenStatuses =>
+    private List<OpenRequestDto> OpenRequests =>
         Requests!
             .Where(request => request.ItemId == MediaId)
-            .Select(request => NormalizeOpenStatus(request.Status))
-            .Where(status => status is not null)
-            .Select(status => status!)
-            .Distinct()
-            .OrderBy(status => status)
+            .DistinctBy(request => NormalizeOpenStatus(request.Status))
+            .OrderBy(request => NormalizeOpenStatus(request.Status))
             .ToList();
+
+    private string? CorrectionHref(OpenRequestDto request)
+    {
+        bool returnedToCurrentUser =
+            NormalizeOpenStatus(request.Status) == "Returned" &&
+            request.RequestedBy == ActingUser.Current?.Id;
+
+        return returnedToCurrentUser ? $"my-requests/{request.RequestId}" : null;
+    }
 
     private static string? NormalizeOpenStatus(string? status)
     {

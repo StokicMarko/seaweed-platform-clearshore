@@ -97,10 +97,13 @@ body {
 .list-table .actions-cell {
     width: 1%;
     white-space: nowrap;
+    padding-left: 1.5rem;
+    padding-right: 1.25rem;
 }
 
 .list-table .actions-cell .table-actions {
     flex-wrap: nowrap;
+    gap: 0.625rem;
 }
 
 .list-table .badge {

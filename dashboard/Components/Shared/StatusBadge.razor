@@ -1,4 +1,16 @@
-<Badge BackgroundColor="Color" title="@Tooltip">@Status</Badge>
+@if (Href is null)
+{
+    <Badge BackgroundColor="Color" title="@Tooltip">@Status</Badge>
+}
+else
+{
+    <a href="@Href" class="status-link" title="@Tooltip">
+        <Badge BackgroundColor="Color">
+            @Status
+            <Icon IconType="DashboardIcons.ExternalLink" CssClass="status-link-icon" />
+        </Badge>
+    </a>
+}
 
 @code {
     [Parameter, EditorRequired]
@@ -6,6 +18,9 @@
 
     [Parameter]
     public string? Tooltip { get; set; }
+
+    [Parameter]
+    public string? Href { get; set; }
 
     private TablerColor Color => Status.ToLowerInvariant() switch
     {
