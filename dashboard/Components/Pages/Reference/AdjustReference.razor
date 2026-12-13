@@ -69,6 +69,7 @@
             <FormField Id="kilometers"
                        Label="Kilometers"
                        @bind-Value="kilometersText"
+                       Disabled="@(!CanEdit)"
                        Error="@kilometersError" />
 
             <div class="mt-4">
@@ -102,7 +103,7 @@
     {
         return totalLoader.LoadAsync(
             ReferenceReader.GetTotalAsync,
-            "The reference total could not be loaded. Please try again.");
+            "Check your internet connection and try again.");
     }
 
     private async Task SubmitAsync()
@@ -147,6 +148,7 @@
                 out decimal kilometers) || kilometers <= 0)
         {
             kilometersError = "Enter a number greater than 0.";
+            errors.Add("Some details are missing or incorrect. Check the fields marked below.");
             return;
         }
 

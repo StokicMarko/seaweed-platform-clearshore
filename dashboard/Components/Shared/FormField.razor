@@ -18,6 +18,7 @@
                type="@Type"
                inputmode="@InputMode"
                min="@Min"
+               disabled="@Disabled"
                class="form-control @(HasError ? "is-invalid" : "")"
                value="@Value"
                @oninput="OnInput"
@@ -50,6 +51,9 @@
 
     [Parameter]
     public string? Min { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
 
     [Parameter]
     public bool Multiline { get; set; }
