@@ -156,7 +156,7 @@
     {
         Task<bool> countryTask = countryLoader.LoadAsync(
             CountryReader.GetManyAsync,
-            "The country list could not be loaded. Please try again.");
+            "Check your internet connection and try again.");
 
         Task<bool> requestTask = requestLoader.LoadAsync(
             cancellationToken => OpenRequestReader.GetOpenRequestsAsync(

@@ -107,7 +107,7 @@
                 .OrderByDescending(request => request.CreatedAt)
                 .ThenByDescending(request => request.Id)
                 .ToList(),
-            "Your requests could not be loaded. Please try again.");
+            "Check your internet connection and try again.");
     }
 
     public void Dispose()

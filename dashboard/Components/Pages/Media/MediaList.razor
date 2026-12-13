@@ -160,7 +160,7 @@
     {
         Task<bool> mediaTask = mediaLoader.LoadAsync(
             _ => MediaReader.GetManyAsync(),
-            "The media list could not be loaded. Please try again.");
+            "Check your internet connection and try again.");
 
         Task<bool> requestTask = requestLoader.LoadAsync(
             cancellationToken => OpenRequestReader.GetOpenRequestsAsync(

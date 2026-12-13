@@ -96,7 +96,7 @@ else if (request is not null)
 
         await pageLoader.LoadAsync(
             cancellationToken => MyRequestsReader.GetSingleAsync(requestedId, cancellationToken),
-            "The request could not be loaded. Please try again.");
+            "Check your internet connection and try again.");
     }
 
     public void Dispose()

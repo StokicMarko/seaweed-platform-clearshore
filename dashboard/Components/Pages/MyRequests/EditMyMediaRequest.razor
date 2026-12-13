@@ -190,7 +190,7 @@ else if (data?.Payload is MediaPayloadDto payload)
 
                 return new EditRequestData(request, ReadPayload(request), technologies, rules);
             },
-            "The request or form options could not be loaded. Please try again.");
+            "Check your internet connection and try again.");
 
         if (loaded && data?.Payload is not null)
         {

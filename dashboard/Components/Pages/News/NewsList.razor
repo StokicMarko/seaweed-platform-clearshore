@@ -145,7 +145,7 @@
     {
         Task<bool> newsTask = newsLoader.LoadAsync(
             NewsReader.GetManyAsync,
-            "The news list could not be loaded. Please try again.");
+            "Check your internet connection and try again.");
 
         Task<bool> requestTask = requestLoader.LoadAsync(
             cancellationToken => OpenRequestReader.GetOpenRequestsAsync(
