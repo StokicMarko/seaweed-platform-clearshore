@@ -8,6 +8,7 @@
 @inject IMediaReader MediaReader
 @inject IMediaWriter MediaWriter
 @inject IOpenRequestReader OpenRequestReader
+@inject FormNotifier Notifier
 @implements IDisposable
 
 <PageTitle>Delete media</PageTitle>
@@ -87,28 +88,6 @@ else if (media is not null)
                               ContentType="@media.ContentType"
                               FileName="@media.FileName" />
 
-            @if (errors.Count > 0)
-            {
-                <StatusMessage IsError="true"
-                               Title="The deletion request could not be sent:"
-                               Errors="@errors" />
-            }
-
-            @if (savedRequest is not null)
-            {
-                <StatusMessage Title="Deletion submitted for approval">
-                    <p>
-                        Status: <StatusBadge Status="Pending" />
-                        The media stays published until the Main Admin
-                        approves this request.
-                    </p>
-
-                    <p>
-                        <a href="media">Back to Manage media</a>
-                    </p>
-                </StatusMessage>
-            }
-
             <div class="mt-4">
                 <Button BackgroundColor="TablerColor.Danger"
                         OnClick="SubmitAsync"
@@ -170,6 +149,30 @@ else if (media is not null)
     }
 
     private async Task SubmitAsync()
+    {
+        await SendAsync();
+
+        if (lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (savedRequest is not null)
+        {
+            await Notifier.ShowSubmittedAsync(
+                "Deletion submitted for approval",
+                "The media stays published until the Main Admin approves this request.",
+                savedRequest.Id);
+        }
+        else if (errors.Count > 0)
+        {
+            await Notifier.ShowErrorsAsync(
+                "The deletion request could not be sent:",
+                errors);
+        }
+    }
+
+    private async Task SendAsync()
     {
         if (loading ||
             media is null ||

@@ -12,6 +12,7 @@
 @inject IMyCountryRequestWriter MyCountryRequestWriter
 @inject ICountryReader CountryReader
 @inject IUploadRulesService UploadRulesService
+@inject FormNotifier Notifier
 @implements IDisposable
 
 <PageTitle>Edit my request</PageTitle>
@@ -82,27 +83,6 @@ else if (data?.Country is CountryDto country)
                             Uploading and resubmitting your change request.
                             Please wait...
                         </p>
-                    }
-
-                    @if (errors.Count > 0)
-                    {
-                        <StatusMessage IsError="true"
-                                       Title="The submission could not be completed:"
-                                       Errors="@errors" />
-                    }
-
-                    @if (savedRequest is not null)
-                    {
-                        <StatusMessage Title="Resubmitted for approval">
-                            <p>
-                                Status: <StatusBadge Status="@savedRequest.Status" />
-                                The Main Admin will review your corrected request.
-                            </p>
-
-                            <p class="mb-0">
-                                <a href="my-requests">Back to My requests</a>
-                            </p>
-                        </StatusMessage>
                     }
 
                     <ActionButton Type="submit"
@@ -264,6 +244,30 @@ else if (data?.Country is CountryDto country)
     }
 
     private async Task SubmitAsync()
+    {
+        await SendAsync();
+
+        if (lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (savedRequest is not null)
+        {
+            await Notifier.ShowSubmittedAsync(
+                "Resubmitted for approval",
+                "The Main Admin will review your corrected request.",
+                savedRequest.Id);
+        }
+        else if (errors.Count > 0)
+        {
+            await Notifier.ShowErrorsAsync(
+                "The submission could not be completed:",
+                errors);
+        }
+    }
+
+    private async Task SendAsync()
     {
         errors = new();
         fieldErrors = new();

@@ -4,6 +4,7 @@
 @using Dashboard.Services.News
 @inject IUploadRulesService UploadRulesService
 @inject INewsWriter NewsWriter
+@inject FormNotifier Notifier
 @implements IDisposable
 
 <PageTitle>Add news</PageTitle>
@@ -60,30 +61,6 @@
                         Uploading and submitting your change request.
                         Please wait...
                     </p>
-                }
-
-                @if (errors.Count > 0)
-                {
-                    <StatusMessage IsError="true"
-                                   Title="The submission could not be completed:"
-                                   Errors="errors" />
-                }
-
-                @if (savedRequest is not null)
-                {
-                    <StatusMessage Title="Submitted for approval">
-                        <p>
-                            Status: <StatusBadge Status="Pending" />
-                            This news item will appear on the website only after
-                            Main Admin approval.
-                        </p>
-
-                        <ActionButton Icon="DashboardIcons.Plus" OnClick="AddAnother">
-                            Add another
-                        </ActionButton>
-
-                        <a href="news" class="ms-3">Back to Manage news</a>
-                    </StatusMessage>
                 }
 
                 <ActionButton Type="submit"
@@ -171,17 +148,31 @@
         fieldErrors.Remove("files");
     }
 
-    private void AddAnother()
+    private async Task SubmitAsync()
     {
-        formData = new NewsFormData();
-        selectedFiles = Array.Empty<IBrowserFile>();
-        savedRequest = null;
-        errors = new();
-        fieldErrors = new();
-        formVersion++;
+        await SendAsync();
+
+        if (lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (savedRequest is not null)
+        {
+            await Notifier.ShowSubmittedAsync(
+                "Submitted for approval",
+                "The news appears in Manage news after Main Admin approval.",
+                savedRequest.Id);
+        }
+        else if (errors.Count > 0)
+        {
+            await Notifier.ShowErrorsAsync(
+                "The submission could not be completed:",
+                errors);
+        }
     }
 
-    private async Task SubmitAsync()
+    private async Task SendAsync()
     {
         if (uploading ||
             savedRequest is not null ||

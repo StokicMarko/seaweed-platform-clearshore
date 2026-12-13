@@ -9,6 +9,7 @@
 @inject INewsReader NewsReader
 @inject INewsWriter NewsWriter
 @inject IOpenRequestReader OpenRequestReader
+@inject FormNotifier Notifier
 @implements IDisposable
 
 <PageTitle>Delete news</PageTitle>
@@ -80,28 +81,6 @@ else if (news is not null)
 
             <FileCarousel Files="@NewsFiles" />
 
-            @if (errors.Count > 0)
-            {
-                <StatusMessage IsError="true"
-                               Title="The deletion request could not be sent:"
-                               Errors="@errors" />
-            }
-
-            @if (savedRequest is not null)
-            {
-                <StatusMessage Title="Deletion submitted for approval">
-                    <p>
-                        Status: <StatusBadge Status="Pending" />
-                        The news stays published until the Main Admin
-                        approves this request.
-                    </p>
-
-                    <p>
-                        <a href="news">Back to Manage news</a>
-                    </p>
-                </StatusMessage>
-            }
-
             <div class="mt-4">
                 <Button BackgroundColor="TablerColor.Danger"
                         OnClick="SubmitAsync"
@@ -172,6 +151,30 @@ else if (news is not null)
     }
 
     private async Task SubmitAsync()
+    {
+        await SendAsync();
+
+        if (lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (savedRequest is not null)
+        {
+            await Notifier.ShowSubmittedAsync(
+                "Deletion submitted for approval",
+                "The news stays published until the Main Admin approves this request.",
+                savedRequest.Id);
+        }
+        else if (errors.Count > 0)
+        {
+            await Notifier.ShowErrorsAsync(
+                "The deletion request could not be sent:",
+                errors);
+        }
+    }
+
+    private async Task SendAsync()
     {
         if (loading ||
             news is null ||

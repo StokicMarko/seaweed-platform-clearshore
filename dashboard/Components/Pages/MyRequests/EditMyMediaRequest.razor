@@ -10,6 +10,7 @@
 @inject IMyMediaRequestWriter MyMediaRequestWriter
 @inject ITechnologyService TechnologyService
 @inject IUploadRulesService UploadRulesService
+@inject FormNotifier Notifier
 @implements IDisposable
 
 <PageTitle>Edit my request</PageTitle>
@@ -70,24 +71,6 @@ else if (data?.Payload is MediaPayloadDto payload)
                     Keep this file by leaving the replacement file selection empty.
                 </p>
             </section>
-
-            @if (errors.Count > 0)
-            {
-                <StatusMessage IsError="true"
-                               Title="Check the following fields:"
-                               Errors="@errors" />
-            }
-
-            @if (savedRequest is not null)
-            {
-                <StatusMessage Title="Resubmitted for approval">
-                    <p>
-                        Status: <StatusBadge Status="@savedRequest.Status" />
-                        The Main Admin will review your corrected request.
-                    </p>
-                    <p class="mb-0"><a href="my-requests">Back to My requests</a></p>
-                </StatusMessage>
-            }
 
             <form @onsubmit="SubmitAsync"
                   @onsubmit:preventDefault
@@ -246,6 +229,30 @@ else if (data?.Payload is MediaPayloadDto payload)
     }
 
     private async Task SubmitAsync()
+    {
+        await SendAsync();
+
+        if (lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (savedRequest is not null)
+        {
+            await Notifier.ShowSubmittedAsync(
+                "Resubmitted for approval",
+                "The Main Admin will review your corrected request.",
+                savedRequest.Id);
+        }
+        else if (errors.Count > 0)
+        {
+            await Notifier.ShowErrorsAsync(
+                "Check the following fields:",
+                errors);
+        }
+    }
+
+    private async Task SendAsync()
     {
         errors = new();
         fieldErrors = new();

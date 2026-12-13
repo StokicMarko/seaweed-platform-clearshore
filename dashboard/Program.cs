@@ -9,6 +9,7 @@ using TabBlazor;
 using Dashboard.Services.Reference;
 using Dashboard.Services.Users;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Dashboard.Services.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -152,6 +153,8 @@ builder.Services.AddTransient<IReferenceWriter>(services =>
     services.GetRequiredService<HttpReferenceService>());
 
 builder.Services.AddTabBlazor(options => options.EnablePopper = true);
+
+builder.Services.AddScoped<FormNotifier>();
 
 var app = builder.Build();
 

@@ -9,6 +9,7 @@
 @inject INewsWriter NewsWriter
 @inject IUploadRulesService UploadRulesService
 @inject IOpenRequestReader OpenRequestReader
+@inject FormNotifier Notifier
 @implements IDisposable
 
 <PageTitle>Edit news</PageTitle>
@@ -81,28 +82,6 @@ else if (data is not null)
                             Uploading and submitting your change request.
                             Please wait...
                         </p>
-                    }
-
-                    @if (errors.Count > 0)
-                    {
-                        <StatusMessage IsError="true"
-                                       Title="The submission could not be completed:"
-                                       Errors="@errors" />
-                    }
-
-                    @if (savedRequest is not null)
-                    {
-                        <StatusMessage Title="Submitted for approval">
-                            <p>
-                                Status: <StatusBadge Status="Pending" />
-                                The published news stays unchanged until
-                                the Main Admin approves this request.
-                            </p>
-
-                            <p>
-                                <a href="news">Back to Manage news</a>
-                            </p>
-                        </StatusMessage>
                     }
 
                     <ActionButton Type="submit"
@@ -232,6 +211,30 @@ else if (data is not null)
     }
 
     private async Task SubmitAsync()
+    {
+        await SendAsync();
+
+        if (lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (savedRequest is not null)
+        {
+            await Notifier.ShowSubmittedAsync(
+                "Submitted for approval",
+                "The published news stays unchanged until the Main Admin approves this request.",
+                savedRequest.Id);
+        }
+        else if (errors.Count > 0)
+        {
+            await Notifier.ShowErrorsAsync(
+                "The submission could not be completed:",
+                errors);
+        }
+    }
+
+    private async Task SendAsync()
     {
         errors = new();
         fieldErrors = new();

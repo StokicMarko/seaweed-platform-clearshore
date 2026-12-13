@@ -1,0 +1,34 @@
+<div class="toast-message @(IsError ? "toast-message-error" : "toast-message-success")"
+     role="@(IsError ? "alert" : "status")">
+
+    <Icon IconType="@(IsError ? DashboardIcons.AlertCircle : DashboardIcons.CircleCheck)"
+          CssClass="toast-message-icon" />
+
+    <div>
+        @if (Message is not null)
+        {
+            <p class="mb-0">@Message</p>
+        }
+
+        @if (Errors.Count > 0)
+        {
+            <ul class="mb-0 ps-3">
+                @foreach (string error in Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public bool IsError { get; set; }
+
+    [Parameter]
+    public string? Message { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string> Errors { get; set; } = Array.Empty<string>();
+}

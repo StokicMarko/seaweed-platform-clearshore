@@ -57,7 +57,8 @@
                     <tbody>
                         @foreach (ChangeRequestDto request in requests)
                         {
-                            <tr @key="request.Id">
+                            <tr @key="request.Id"
+                                class="@(request.Id == Highlight ? "row-highlight" : null)">
                                 <td>@request.Id</td>
                                 <td>@request.TargetType</td>
                                 <td>@request.Type</td>
@@ -87,6 +88,9 @@
 </div>
 
 @code {
+    [SupplyParameterFromQuery]
+    public int? Highlight { get; set; }
+
     private readonly PageLoader<List<ChangeRequestDto>> pageLoader = new();
 
     private List<ChangeRequestDto>? requests => pageLoader.Data;

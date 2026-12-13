@@ -7,6 +7,7 @@
 @using Dashboard.Services.Reference
 @inject IReferenceReader ReferenceReader
 @inject IReferenceWriter ReferenceWriter
+@inject FormNotifier Notifier
 @implements IDisposable
 
 <PageTitle>Adjust totals</PageTitle>
@@ -76,25 +77,6 @@
                     <p role="status" aria-live="polite">Submitting your adjustment. Please wait...</p>
                 }
 
-                @* ALT1 / ALT2 refusals and the open-request (409) message land here. *@
-                @if (errors.Count > 0)
-                {
-                    <StatusMessage IsError="true"
-                                   Title="The adjustment was not accepted:"
-                                   Errors="errors" />
-                }
-
-                @if (savedRequest is not null)
-                {
-                    <StatusMessage Title="Submitted for approval">
-                        <p>
-                            Status: <StatusBadge Status="Pending" />
-                            The total changes only after Main Admin approval.
-                        </p>
-                        <ActionButton Icon="DashboardIcons.Plus" OnClick="AdjustAgain">Make another adjustment</ActionButton>
-                    </StatusMessage>
-                }
-
                 <ActionButton Type="submit" Disabled="@(!CanEdit)">Submit</ActionButton>
             </div>
         </form>
@@ -124,6 +106,30 @@
     }
 
     private async Task SubmitAsync()
+    {
+        await SendAsync();
+
+        if (lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (savedRequest is not null)
+        {
+            await Notifier.ShowSubmittedAsync(
+                "Submitted for approval",
+                "The total changes only after Main Admin approval.",
+                savedRequest.Id);
+        }
+        else if (errors.Count > 0)
+        {
+            await Notifier.ShowErrorsAsync(
+                "The adjustment was not accepted:",
+                errors);
+        }
+    }
+
+    private async Task SendAsync()
     {
         if (!CanEdit || lifetime.IsCancellationRequested)
         {
@@ -175,15 +181,6 @@
         {
             submitting = false;
         }
-    }
-
-    private void AdjustAgain()
-    {
-        savedRequest = null;
-        kilometersText = "";
-        direction = ReferenceAdjustmentRequestDto.Add;
-        errors = new();
-        kilometersError = null;
     }
 
     public void Dispose()
