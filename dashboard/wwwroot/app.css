@@ -346,6 +346,12 @@ body {
     height: calc(100vh - 3rem);
 }
 
+/* List pages use the full width; every other page keeps the old centred column. */
+.page-content:not(:has(.list-table)) {
+    max-width: 1320px;
+    margin-inline: auto;
+}
+
 .list-table {
     flex: 0 1 auto;
     min-height: 0;
