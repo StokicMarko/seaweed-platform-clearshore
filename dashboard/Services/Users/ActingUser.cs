@@ -10,6 +10,9 @@ public class ActingUser(IUserReader userReader)
 
     public event Action? Changed;
 
+    // The user saved in the browser, used when the list arrives after it was read.
+    private int? restoredUserId;
+
     public async Task LoadAsync(
         CancellationToken cancellationToken = default)
     {
@@ -19,7 +22,20 @@ public class ActingUser(IUserReader userReader)
         }
 
         Users = await userReader.GetAllAsync(cancellationToken);
-        Current = Users.FirstOrDefault();
+        Current = Users.FirstOrDefault(user => user.Id == restoredUserId) ?? Users.FirstOrDefault();
+        Changed?.Invoke();
+    }
+
+    // Picks the user saved in the browser after a reload or in a new tab.
+    public void Restore(int userId)
+    {
+        if (Users.Count == 0)
+        {
+            restoredUserId = userId;
+            return;
+        }
+
+        SwitchTo(userId);
     }
 
     public string NameOf(int userId) =>

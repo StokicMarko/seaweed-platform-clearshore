@@ -56,9 +56,13 @@
     <div class="page-wrapper">
         <div class="page-body">
             <div class="container-fluid">
-                <div class="page-content" @key="ActingUser.Current?.Id">
-                    @Body
-                </div>
+                @* Waits for the user saved in the browser, so a page never loads as the wrong user. *@
+                @if (userRestored)
+                {
+                    <div class="page-content" @key="ActingUser.Current?.Id">
+                        @Body
+                    </div>
+                }
             </div>
         </div>
     </div>
@@ -77,6 +81,9 @@
 @code {
     private const string FoldKey = "sidebar-fold";
     private const string AvatarStyleKey = "sidebar-avatar-style";
+    private const string UserKey = "acting-user-id";
+
+    private bool userRestored;
 
     private NavbarFold sidebarFold = NavbarFold.FoldedHover;
     private AvatarStyle avatarStyle = AvatarStyle.Icon;
@@ -88,6 +95,20 @@
         if (!firstRender)
         {
             return;
+        }
+
+        try
+        {
+            string? savedUser = await JS.InvokeAsync<string?>("localStorage.getItem", UserKey);
+
+            if (int.TryParse(savedUser, out int userId))
+            {
+                ActingUser.Restore(userId);
+            }
+        }
+        finally
+        {
+            userRestored = true;
         }
 
         string? savedFold = await JS.InvokeAsync<string?>("localStorage.getItem", FoldKey);
@@ -117,7 +138,7 @@
         RenderComponent<SettingsDialog> dialog = new RenderComponent<SettingsDialog>()
             .Set(d => d.Users, ActingUser.Users)
             .Set(d => d.CurrentUserId, ActingUser.Current?.Id ?? 0)
-            .Set(d => d.CurrentUserIdChanged, EventCallback.Factory.Create<int>(this, ActingUser.SwitchTo))
+            .Set(d => d.CurrentUserIdChanged, EventCallback.Factory.Create<int>(this, SwitchUserAsync))
             .Set(d => d.Fold, sidebarFold)
             .Set(d => d.FoldChanged, EventCallback.Factory.Create<NavbarFold>(this, ChangeFoldAsync))
             .Set(d => d.AvatarStyle, avatarStyle)
@@ -131,6 +152,12 @@
         };
 
         await ModalService.ShowAsync("Settings", dialog, options);
+    }
+
+    private async Task SwitchUserAsync(int userId)
+    {
+        ActingUser.SwitchTo(userId);
+        await JS.InvokeVoidAsync("localStorage.setItem", UserKey, userId.ToString());
     }
 
     private async Task ChangeAvatarStyleAsync(AvatarStyle style)

@@ -15,7 +15,7 @@
              BackUrl="change-requests"
              BackLabel="Back to Review requests">
     <Actions>
-        @if (request is not null && !loading)
+        @if (request is not null && !loading && IsPending)
         {
             <div class="d-flex gap-2">
                 @if (!IsDelete)
