@@ -15,6 +15,10 @@ internal static class GrpcCall
         {
             throw new NotFoundException(e.Status.Detail);
         }
+        catch (RpcException e) when (e.StatusCode == StatusCode.AlreadyExists)
+        {
+            throw new AlreadyExistsException(e.Status.Detail);
+        }
         catch (RpcException e)
         {
             throw new DataAccessException($"The data server failed: {e.Status.Detail}", e);

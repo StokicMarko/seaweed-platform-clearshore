@@ -20,3 +20,17 @@ public class FailingChangeRequestRepository : IChangeRequestRepository //done by
     public Task<ChangeRequest> UpdateStatusAsync(int id, ChangeStatus status) => throw new NotImplementedException();
     public Task DeleteAsync(int id) => throw new NotImplementedException();
 }
+
+/// Another request for the same item wins the race: saving hits the unique index, and the winner is now stored.
+public class RacingChangeRequestRepository(ChangeRequest winner) : IChangeRequestRepository
+{
+    public Task<ChangeRequest> CreateAsync(ChangeRequest request) =>
+        throw new AlreadyExistsException("This item already has an open change request");
+
+    public Task<List<ChangeRequest>> GetManyAsync(ChangeTarget? targetType, int? targetId, ChangeStatus? status) =>
+        Task.FromResult(new List<ChangeRequest> { winner });
+
+    public Task<ChangeRequest> GetSingleAsync(int id) => throw new NotImplementedException();
+    public Task<ChangeRequest> UpdateStatusAsync(int id, ChangeStatus status) => throw new NotImplementedException();
+    public Task DeleteAsync(int id) => throw new NotImplementedException();
+}

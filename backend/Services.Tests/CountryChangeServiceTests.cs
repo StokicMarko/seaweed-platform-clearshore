@@ -29,7 +29,7 @@ public class CountryChangeServiceTests
             _files,
             new MediaFileValidator(Options.Create(options)),
             new OpenRequestGuard(_requests),
-            new ChangeRequestSubmitter(_requests, _files, new FakeCurrentUser()));
+            new ChangeRequestSubmitter(_requests, _files, new FakeCurrentUser(), new OpenRequestGuard(_requests)));
     }
 
     // A country with a current photo, so "keep" has something to keep.

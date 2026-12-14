@@ -27,7 +27,7 @@ public class MediaChangeServiceTests
             _files,
             new MediaFileValidator(Options.Create(options)),
             new OpenRequestGuard(_requests),
-            new ChangeRequestSubmitter(_requests, _files, new FakeCurrentUser()));
+            new ChangeRequestSubmitter(_requests, _files, new FakeCurrentUser(), new OpenRequestGuard(_requests)));
     }
 
     private static UpdateMediaCommand ValidCommand() => new()

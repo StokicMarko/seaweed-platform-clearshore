@@ -10,13 +10,15 @@ public class ChangeRequestSubmitterTests
     private readonly FakeChangeRequestRepository _requests = new();
     private readonly FakeFileRepository _files = new();
 
-    private ChangeRequestSubmitter Submitter => new(_requests, _files, new FakeCurrentUser());
+    private ChangeRequestSubmitter Submitter =>
+        new(_requests, _files, new FakeCurrentUser(), new OpenRequestGuard(_requests));
 
     [Fact]
     public async Task Stores_the_target_id_and_the_current_user()
     {
         FakeChangeRequestRepository requests = new();
-        ChangeRequestSubmitter submitter = new(requests, new FakeFileRepository(), new FakeCurrentUser());
+        ChangeRequestSubmitter submitter = new(requests, new FakeFileRepository(), new FakeCurrentUser(),
+            new OpenRequestGuard(requests));
 
         ChangeRequest request = await submitter.SubmitAsync<string>(ChangeTarget.Media, ChangeType.Delete, 5, null, []);
 
@@ -62,7 +64,7 @@ public class ChangeRequestSubmitterTests
     public async Task Deletes_the_stored_files_and_rethrows_when_saving_fails()
     {
         FailingChangeRequestRepository failing = new();
-        ChangeRequestSubmitter submitter = new(failing, _files, new FakeCurrentUser());
+        ChangeRequestSubmitter submitter = new(failing, _files, new FakeCurrentUser(), new OpenRequestGuard(failing));
 
         DataAccessException error = await Assert.ThrowsAsync<DataAccessException>(() =>
             submitter.SubmitAsync(ChangeTarget.Media, ChangeType.Create, null, new { Title = "Boom" },
@@ -77,7 +79,7 @@ public class ChangeRequestSubmitterTests
     {
         FailingChangeRequestRepository failing = new();
         _files.FailOnDelete = true;
-        ChangeRequestSubmitter submitter = new(failing, _files, new FakeCurrentUser());
+        ChangeRequestSubmitter submitter = new(failing, _files, new FakeCurrentUser(), new OpenRequestGuard(failing));
 
         DataAccessException error = await Assert.ThrowsAsync<DataAccessException>(() =>
             submitter.SubmitAsync(ChangeTarget.Media, ChangeType.Create, null, new { Title = "Boom" },
@@ -85,5 +87,38 @@ public class ChangeRequestSubmitterTests
 
         Assert.Same(failing.Error, error);                               // not the file server error
         Assert.Equal(["a.png", "b.png"], _files.DeleteAttempts);         // one failed delete did not stop the next
+    }
+
+    [Fact]
+    public async Task Answers_with_the_open_request_error_and_deletes_the_files_when_another_request_wins_the_race()
+    {
+        RacingChangeRequestRepository racing = new(new ChangeRequest
+        {
+            Id = 41, TargetType = ChangeTarget.Media, TargetId = 5, Status = ChangeStatus.Pending
+        });
+        ChangeRequestSubmitter submitter = new(racing, _files, new FakeCurrentUser(), new OpenRequestGuard(racing));
+
+        OpenRequestExistsException error = await Assert.ThrowsAsync<OpenRequestExistsException>(() =>
+            submitter.SubmitAsync(ChangeTarget.Media, ChangeType.Update, 5, new { Title = "Boom" }, ["a.png"]));
+
+        Assert.Equal(41, error.RequestId);
+        Assert.Equal(ChangeStatus.Pending, error.Status);
+        Assert.Equal(["a.png"], _files.Deleted);
+    }
+
+    [Fact]
+    public async Task Rethrows_the_original_conflict_when_the_winning_request_is_gone()
+    {
+        // The winner was already approved and deleted, so the guard finds nothing open for item 5.
+        RacingChangeRequestRepository racing = new(new ChangeRequest
+        {
+            Id = 41, TargetType = ChangeTarget.Media, TargetId = 99, Status = ChangeStatus.Pending
+        });
+        ChangeRequestSubmitter submitter = new(racing, _files, new FakeCurrentUser(), new OpenRequestGuard(racing));
+
+        await Assert.ThrowsAsync<AlreadyExistsException>(() =>
+            submitter.SubmitAsync(ChangeTarget.Media, ChangeType.Update, 5, new { Title = "Boom" }, ["a.png"]));
+
+        Assert.Equal(["a.png"], _files.Deleted);
     }
 }
