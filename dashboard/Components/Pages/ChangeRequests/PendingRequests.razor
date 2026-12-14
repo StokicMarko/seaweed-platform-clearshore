@@ -2,7 +2,9 @@
 @using ApiContracts.ChangeRequests
 @using Dashboard.Components.Shared
 @using Dashboard.Services.ChangeRequests
+@using Dashboard.Services.Users
 @inject IChangeRequestReviewService ReviewService
+@inject ActingUser ActingUser
 @implements IDisposable
 
 <PageTitle>Review requests</PageTitle>
@@ -24,7 +26,7 @@
     @if (loading)
     {
         <TableSkeleton Label="Loading pending requests..."
-                       Columns="@(["Id", "Target type", "Type", "Target id", "Requested by", "Created at", "Status", ""])" />
+                       Columns="@(["Request no.", "Content", "Change", "Requested by", "Submitted", "Status", ""])" />
     }
     else if (errorMessage is not null)
     {
@@ -48,12 +50,11 @@
 
                     <thead>
                         <tr>
-                            <th scope="col">Id</th>
-                            <th scope="col">Target type</th>
-                            <th scope="col">Type</th>
-                            <th scope="col">Target id</th>
+                            <th scope="col">Request no.</th>
+                            <th scope="col">Content</th>
+                            <th scope="col">Change</th>
                             <th scope="col">Requested by</th>
-                            <th scope="col">Created at</th>
+                            <th scope="col">Submitted</th>
                             <th scope="col">Status</th>
                             <th scope="col"><span class="visually-hidden">Actions</span></th>
                         </tr>
@@ -64,10 +65,9 @@
                         {
                             <tr @key="request.Id">
                                 <td>@request.Id</td>
-                                <td>@request.TargetType</td>
-                                <td>@request.Type</td>
-                                <td>@(request.TargetId?.ToString() ?? "None")</td>
-                                <td>@request.RequestedBy</td>
+                                <td>@RequestLabels.Content(request.TargetType)</td>
+                                <td>@RequestLabels.Change(request.Type)</td>
+                                <td>@ActingUser.NameOf(request.RequestedBy)</td>
 
                                 <td class="text-nowrap text-secondary">
                                     @request.CreatedAt.ToString("dd-MM-yyyy HH\\:mm")

@@ -22,6 +22,9 @@ public class ActingUser(IUserReader userReader)
         Current = Users.FirstOrDefault();
     }
 
+    public string NameOf(int userId) =>
+        Users.FirstOrDefault(user => user.Id == userId)?.Name ?? $"User {userId}";
+
     public void SwitchTo(int userId)
     {
         UserDto? user = Users.FirstOrDefault(user => user.Id == userId);

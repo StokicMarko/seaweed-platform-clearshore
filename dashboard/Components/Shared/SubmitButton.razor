@@ -1,7 +1,7 @@
 <span class="d-inline-block" title="@HintText">
     <button type="@(Form is null ? "button" : "submit")"
             form="@Form"
-            class="btn @(Danger ? "btn-danger" : "btn-primary")"
+            class="btn btn-outline-@Color"
             disabled="@(Disabled || Busy)"
             @onclick="HandleClick">
         @if (Busy)
@@ -47,7 +47,7 @@
     public string? DisabledHint { get; set; }
 
     [Parameter]
-    public bool Danger { get; set; }
+    public string Color { get; set; } = "primary";
 
     private string? HintText =>
         Disabled && !Busy ? DisabledHint : null;

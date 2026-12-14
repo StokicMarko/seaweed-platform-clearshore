@@ -178,11 +178,11 @@ body {
     --tblr-modal-width: 52rem;
 }
 
-.settings-modal .modal-dialog {
+.dashboard-modal .modal-dialog {
     animation: settings-spring-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.modal-backdrop:has(+ .settings-modal) {
+.modal-backdrop:has(+ .dashboard-modal) {
     animation: settings-backdrop-fade 0.25s ease-out;
 }
 
@@ -200,8 +200,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .settings-modal .modal-dialog,
-    .modal-backdrop:has(+ .settings-modal) {
+    .dashboard-modal .modal-dialog,
+    .modal-backdrop:has(+ .dashboard-modal) {
         animation: none;
     }
 }
@@ -344,6 +344,12 @@ body {
     display: flex;
     flex-direction: column;
     height: calc(100vh - 3rem);
+}
+
+/* List pages use the full width; every other page keeps the old centred column. */
+.page-content:not(:has(.list-table)) {
+    max-width: 1320px;
+    margin-inline: auto;
 }
 
 .list-table {

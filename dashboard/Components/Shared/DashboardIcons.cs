@@ -39,6 +39,20 @@ public static class DashboardIcons
         "<path d=\"M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5\" />",
         false);
 
+    public static readonly IIconType Check = new TablerIcon(
+        "<path d=\"M5 12l5 5l10 -10\" />",
+        false);
+
+    public static readonly IIconType X = new TablerIcon(
+        "<path d=\"M18 6l-12 12\" />" +
+        "<path d=\"M6 6l12 12\" />",
+        false);
+
+    public static readonly IIconType ArrowBackUp = new TablerIcon(
+        "<path d=\"M9 14l-4 -4l4 -4\" />" +
+        "<path d=\"M5 10h11a4 4 0 1 1 0 8h-1\" />",
+        false);
+
     public static readonly IIconType Plus = new TablerIcon(
         "<path d=\"M12 5l0 14\" />" +
         "<path d=\"M5 12l14 0\" />",

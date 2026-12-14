@@ -24,7 +24,7 @@
             <SubmitButton OnClick="SubmitAsync"
                           Text="Request deletion"
                           Icon="DashboardIcons.Trash"
-                          Danger="true"
+                          Color="danger"
                           Busy="@submitting"
                           Disabled="@(submitting || savedRequest is not null)" />
         }

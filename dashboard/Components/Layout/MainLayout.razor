@@ -55,8 +55,8 @@
     @* The current page appears here, beside the navigation. *@
     <div class="page-wrapper">
         <div class="page-body">
-            <div class="container-xl">
-                <div @key="ActingUser.Current?.Id">
+            <div class="container-fluid">
+                <div class="page-content" @key="ActingUser.Current?.Id">
                     @Body
                 </div>
             </div>
@@ -127,7 +127,7 @@
         {
             Size = ModalSize.Medium,
             VerticalPosition = ModalVerticalPosition.Centered,
-            ModalCssClass = "settings-modal"
+            ModalCssClass = "dashboard-modal settings-modal"
         };
 
         await ModalService.ShowAsync("Settings", dialog, options);
