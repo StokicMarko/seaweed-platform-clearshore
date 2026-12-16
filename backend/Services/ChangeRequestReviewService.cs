@@ -69,6 +69,11 @@ public class ChangeRequestReviewService(
                 ["A delete request has nothing to edit, so it cannot be returned. Approve or decline it."]);
         }
 
+        if (request.TargetType == ChangeTarget.ReferenceAdjustment)
+        {
+            throw new ValidationFailedException(
+                ["A kilometer adjustment cannot be returned. Approve or decline it."]);
+        }
         // Rule 2: a change that is already live cannot be returned. If it were, a resubmit with a
         // new file would delete the replaced file, and that file may be the published one.
         IChangeRequestApplier applier = applierRegistry.GetFor(request.TargetType);

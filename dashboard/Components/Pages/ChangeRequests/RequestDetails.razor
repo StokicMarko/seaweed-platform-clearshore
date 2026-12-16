@@ -18,7 +18,7 @@
         @if (request is not null && !loading && IsPending)
         {
             <div class="d-flex gap-2">
-                @if (!IsDelete)
+                @if (!IsDelete && request.TargetType != "ReferenceAdjustment")
                 {
                     <ActionButton Icon="DashboardIcons.ArrowBackUp"
                                   Color="orange"
