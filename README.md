@@ -49,13 +49,9 @@ Main Admin reviews before anything goes live.
 - Nothing reaches the public site without review
 
 **Public website**
-- Available in English, Spanish and French, with no interface text hardcoded in components
+- Should be in English, Spanish and French, with no interface text hardcoded in components
 - Media gallery fed by the published content
-
-**Planned for the public website**
-- Interactive map of installations shown at country or city level, never exact coordinates
-- News and updates, product information and contact
-- Visual design and branding
+- Pendindg state in future updates
 
 ## Screenshots
 
@@ -107,7 +103,6 @@ Staff   --REST--+          (REST API)                 (files + data)
 | `backend/` | .NET business logic: `Entities`, `RepositoryContracts`, `GrpcRepositories`, `Services`, `WebApi` |
 | `shared/ApiContracts/` | DTOs shared by the WebApi and the dashboard |
 | `dashboard/` | Blazor Server admin dashboard, one `IXService` and `HttpXService` per resource |
-| `frontend/` | Astro public site: layouts, localized pages, components, API client, i18n, types |
 
 ## Running locally
 
@@ -127,9 +122,6 @@ Requires PostgreSQL, the .NET SDK, a JDK (with IntelliJ or Maven), and Node.js 2
    a request for every endpoint.
 4. **Dashboard.** `dotnet run --project dashboard --launch-profile http` serves
    http://localhost:5094.
-5. **Public site.** In `frontend/`, run `npm install` once, then `npm run dev`
-   for http://localhost:4321. Set `BACKEND_URL` if the API is not on
-   http://localhost:5242.
 
 Use the `http` launch profiles: the `https` ones redirect, and Node does not
 trust the .NET development certificate.
